@@ -55,12 +55,3 @@ export interface UploadRef {
     source: string;
     at: string;
 }
-export interface ActionRef {
-    id: string;
-    action: string;
-    status: string;
-    requiresApproval: boolean;
-    detail: string;
-    at: string;
-    params: Record<string, unknown>;
-}

@@ -59,6 +59,7 @@ attach identity-service       identity       FINSIGHT_IDENTITY_DB_DSN
 attach ingestion-service      ingestion      FINSIGHT_INGESTION_DB_DSN
 attach normalization-service  normalization  FINSIGHT_NORMALIZATION_DB_DSN
 attach reconciliation-service reconciliation FINSIGHT_RECONCILIATION_DB_DSN
+attach action-service         action         FINSIGHT_ACTION_DB_DSN
 
 echo ">> secrets.env"
 [ -f secrets.env ] || { cp secrets.env.example secrets.env; echo "  created secrets.env"; }

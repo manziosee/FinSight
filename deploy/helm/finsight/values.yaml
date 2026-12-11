@@ -127,4 +127,4 @@ migrations:
   # Create each service's DB role + database (idempotent) before migrating.
   dbBootstrap: true
   bootstrapImage: postgres:16-alpine
-  services: [identity-service, ingestion-service, normalization-service, reconciliation-service]
+  services: [identity-service, ingestion-service, normalization-service, reconciliation-service, action-service]

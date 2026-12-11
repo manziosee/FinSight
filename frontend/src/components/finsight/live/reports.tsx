@@ -184,7 +184,7 @@ export function LiveReports() {
                     Run a reconciliation to produce a report.
                 </p>
             )}
-            <ApiGap needs="GET /v1/transactions, GET /v1/reports (period, aging, exceptions; scheduled delivery)">
+            <ApiGap needs="GET /v1/reports (period, aging, exceptions; scheduled delivery)">
                 Transaction, exceptions and source-summary reports need the transactions list
                 endpoint; period and aging reports need a reporting API.
             </ApiGap>

@@ -140,7 +140,7 @@ function useCollapsedSidebar() {
 }
 
 function WorkspaceLayout() {
-    const { user, logout, setCurrency, currency, mode, isLive } = useSession();
+    const { user, logout, setCurrency, currency, mode, isLive, hasScope } = useSession();
     const { settings, anomalies, approvals } = useWorkspace();
     const health = useQuery({
         queryKey: ["health"],
@@ -154,6 +154,14 @@ function WorkspaceLayout() {
         enabled: isLive,
         retry: false,
     });
+    const waiting = useQuery({
+        queryKey: ["action-requests", "waiting", 0],
+        queryFn: () => api.actionRequests("waiting"),
+        enabled: isLive && hasScope("actions:approve"),
+        refetchInterval: 60_000,
+        retry: false,
+    });
+    const toDecide = waiting.data?.items.filter((r) => r.can_decide) ?? [];
     const [open, setOpen] = useState(false);
     const [notificationsOpen, setNotificationsOpen] = useState(false);
     const [logoutOpen, setLogoutOpen] = useState(false);
@@ -163,7 +171,7 @@ function WorkspaceLayout() {
     useAutoBrief(setBriefOpen);
     // Live: derived from the latest reconciliation run. Sample: from the sandbox records.
     const liveSummary = summary.data?.has_data ? summary.data : null;
-    const liveNotices = liveSummary
+    const runNotices = liveSummary
         ? [
               ...(liveSummary.exceptions > 0
                   ? [
@@ -187,6 +195,15 @@ function WorkspaceLayout() {
                   : []),
           ]
         : [];
+    const liveNotices = [
+        ...toDecide.map((r) => ({
+            id: `req-${r.id}`,
+            title: `${r.label} needs your approval`,
+            detail: [r.subject.counterparty, r.subject.reference].filter(Boolean).join(" · "),
+            to: "/app/approvals" as const,
+        })),
+        ...runNotices,
+    ];
     const sampleNotices = [
         ...anomalies
             .filter((a) => a.status === "Open" || a.status === "Investigating")
@@ -520,7 +537,7 @@ function WorkspaceLayout() {
                             <SheetTitle>Notifications</SheetTitle>
                             <SheetDescription>
                                 {settings.notifications
-                                    ? `${unread} unread · ${isLive ? "from your latest reconciliation run" : "sample workspace activity"}`
+                                    ? `${unread} unread · ${isLive ? "in your workspace" : "sample workspace activity"}`
                                     : "Notifications are turned off in Settings."}
                             </SheetDescription>
                         </SheetHeader>

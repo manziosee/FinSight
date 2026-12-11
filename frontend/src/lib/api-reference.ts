@@ -39,6 +39,9 @@ export const ENDPOINT_SCOPES: Record<string, string> = {
     "POST /v1/data/ingest": "data:write",
     "POST /v1/data/upload": "data:write",
     "GET /v1/data/ingestions/{ingestion_id}": "data:write",
+    "GET /v1/transactions": "transactions:read",
+    "GET /v1/transactions/insights": "transactions:read",
+    "GET /v1/transactions/{record_id}": "transactions:read",
     "POST /v1/transactions/understand": "transactions:read",
     "GET /v1/graph/entities/{entity_id}": "graph:read",
     "GET /v1/graph/paths": "graph:read",
@@ -57,6 +60,10 @@ export const ENDPOINT_SCOPES: Record<string, string> = {
     "POST /v1/simulate": "forecast:run",
     "GET /v1/actions/catalog": "actions:execute",
     "POST /v1/actions/execute": "actions:execute",
+    "GET /v1/actions/requests": "actions:execute",
+    "POST /v1/actions/requests/{request_id}/approve": "actions:approve",
+    "POST /v1/actions/requests/{request_id}/reject": "actions:approve",
+    "POST /v1/actions/requests/{request_id}/cancel": "actions:execute",
 };
 
 /** Plain-language description per operation (the generated summaries are terse: "Jwks"). */
@@ -73,6 +80,9 @@ export const ENDPOINT_DOCS: Record<string, string> = {
     "POST /v1/data/ingest": "Send records as JSON for normalization.",
     "POST /v1/data/upload": "Upload a bank statement, invoice export or ledger file.",
     "GET /v1/data/ingestions/{ingestion_id}": "Check the progress of an upload.",
+    "GET /v1/transactions": "Search and filter every invoice, payment and fee in your books.",
+    "GET /v1/transactions/insights": "Invoiced vs received, unpaid invoices by age, top debtors.",
+    "GET /v1/transactions/{record_id}": "One transaction with its original row and matches.",
     "POST /v1/transactions/understand": "Normalize one transaction and classify it.",
     "GET /v1/graph/entities/{entity_id}": "A customer, invoice or payment and what it connects to.",
     "GET /v1/graph/paths": "How two entities are connected through the money trail.",
@@ -90,7 +100,11 @@ export const ENDPOINT_DOCS: Record<string, string> = {
     "POST /v1/forecast": "Project cash in and out over the coming weeks.",
     "POST /v1/simulate": "Run a what-if scenario on your cash forecast.",
     "GET /v1/actions/catalog": "Actions FinSight can take and which need approval.",
-    "POST /v1/actions/execute": "Request an action such as a payment reminder.",
+    "POST /v1/actions/execute": "Ask for an action, such as marking an invoice as paid.",
+    "GET /v1/actions/requests": "Requests waiting for approval, and past decisions.",
+    "POST /v1/actions/requests/{request_id}/approve": "Approve and carry out someone's request.",
+    "POST /v1/actions/requests/{request_id}/reject": "Turn down someone's request.",
+    "POST /v1/actions/requests/{request_id}/cancel": "Withdraw a request you made.",
 };
 
 const TAG_TITLES: Record<string, string> = {
@@ -99,7 +113,8 @@ const TAG_TITLES: Record<string, string> = {
     audit: "Audit log",
     members: "Team members",
     ingestion: "Data ingestion",
-    normalization: "Transactions",
+    transactions: "Transactions",
+    normalization: "Transaction analysis",
     graph: "Financial graph",
     reconciliation: "Reconciliation",
     intelligence: "AI intelligence",

@@ -23,7 +23,7 @@ variable "multi_az" {
 }
 variable "databases" {
   type    = list(string)
-  default = ["identity", "ingestion", "normalization", "reconciliation"]
+  default = ["identity", "ingestion", "normalization", "reconciliation", "action"]
 }
 variable "tags" {
   type    = map(string)

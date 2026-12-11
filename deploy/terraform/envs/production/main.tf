@@ -155,7 +155,7 @@ module "service_secrets" {
     "graph-service"          = merge(local.kafka, { FINSIGHT_NEO4J_PASSWORD = random_password.neo4j.result })
     "anomaly-service"        = local.kafka
     "forecast-service"       = local.kafka
-    "action-service"         = local.kafka
+    "action-service"         = merge(local.kafka, { FINSIGHT_ACTION_DB_DSN = local.dsn["action"] })
     "api-gateway"            = { FINSIGHT_REDIS_URL = module.redis.url }
     "neo4j"                  = { NEO4J_AUTH = "neo4j/${random_password.neo4j.result}" }
     "db-bootstrap"           = module.rds.bootstrap_env

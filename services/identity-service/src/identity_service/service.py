@@ -46,7 +46,9 @@ _ANALYST = _READ | {
 ROLE_SCOPES: dict[str, frozenset[str]] = {
     "viewer": frozenset(_READ | {"audit:read"}),
     "analyst": frozenset(_ANALYST),
-    "admin": frozenset(_ANALYST | {"api-keys:write", "audit:read", "members:manage"}),
+    "admin": frozenset(
+        _ANALYST | {"actions:approve", "api-keys:write", "audit:read", "members:manage"}
+    ),
 }
 MEMBER_ID_PATTERN = r"^[a-z0-9][a-z0-9._-]{2,63}$"
 

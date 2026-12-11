@@ -1,23 +1,13 @@
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-    Bar,
-    BarChart,
-    CartesianGrid,
-    Pie,
-    PieChart,
-    ResponsiveContainer,
-    Tooltip,
-    XAxis,
-    YAxis,
-} from "recharts";
+import { Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { ArrowUpRight, GitMerge, Sparkles, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
-import { formatAmount, fromApiMinor } from "@/lib/money";
 import { useSession } from "@/components/finsight/session";
 import { ErrorLine, Pill } from "@/components/finsight/page-kit";
-import { useLatestRun, minorText, shortId } from "./common";
+import { CashInsights } from "./cash-insights";
+import { recordLabel, useLatestRun, useRecordInfo } from "./common";
 
 export function LiveDashboard() {
     const { user } = useSession();
@@ -28,6 +18,7 @@ export function LiveDashboard() {
         onSuccess: () => queryClient.invalidateQueries({ queryKey: ["summary"] }),
     });
     const data = summary.data;
+    const names = useRecordInfo(data?.has_data ? data.unmatched_items.map((u) => u.record_id) : []);
 
     if (summary.isPending)
         return <p className="text-sm text-muted-foreground">Loading your workspace…</p>;
@@ -56,20 +47,6 @@ export function LiveDashboard() {
             </div>
         );
 
-    // Open invoice totals per currency — never added across currencies.
-    const openByCurrency = new Map<string, number>();
-    for (const inv of data.open_invoices)
-        openByCurrency.set(inv.currency, (openByCurrency.get(inv.currency) ?? 0) + inv.open_minor);
-    const byCounterparty = new Map<string, number>();
-    const mainCurrency = [...openByCurrency.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
-    for (const inv of data.open_invoices.filter((i) => i.currency === mainCurrency)) {
-        const key = inv.counterparty ?? "Unknown";
-        byCounterparty.set(key, (byCounterparty.get(key) ?? 0) + fromApiMinor(inv.open_minor));
-    }
-    const chart = [...byCounterparty.entries()]
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 8)
-        .map(([name, open]) => ({ name, open }));
     const total = data.matched + data.unmatched;
     const kpis = [
         {
@@ -80,10 +57,6 @@ export function LiveDashboard() {
         { label: "Unmatched", value: String(data.unmatched) },
         { label: "Exceptions", value: String(data.exceptions), to: true },
         { label: "Open invoices", value: String(data.open_invoices.length) },
-        ...[...openByCurrency.entries()].map(([cur, minor]) => ({
-            label: `Open receivables · ${cur}`,
-            value: formatAmount(fromApiMinor(minor), cur),
-        })),
     ];
 
     return (
@@ -113,7 +86,7 @@ export function LiveDashboard() {
             </div>
             <ErrorLine error={run.error} />
 
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 {kpis.map((k) => (
                     <div key={k.label} className="lift rounded-lg border bg-card p-4">
                         <p className="text-xs text-muted-foreground">{k.label}</p>
@@ -158,61 +131,13 @@ export function LiveDashboard() {
                 </div>
             )}
 
-            <div className="grid gap-4 lg:grid-cols-2">
-                <div className="lift rounded-lg border bg-card p-4">
-                    <h2 className="text-sm font-medium">
-                        Open receivables by counterparty{mainCurrency ? ` · ${mainCurrency}` : ""}
-                    </h2>
-                    {chart.length ? (
-                        <div className="mt-3 h-56">
-                            <ResponsiveContainer>
-                                <BarChart data={chart}>
-                                    <CartesianGrid vertical={false} stroke="var(--border)" />
-                                    <XAxis
-                                        dataKey="name"
-                                        fontSize={11}
-                                        stroke="var(--muted-foreground)"
-                                    />
-                                    <YAxis
-                                        tickFormatter={(n) =>
-                                            Intl.NumberFormat("en", { notation: "compact" }).format(
-                                                n,
-                                            )
-                                        }
-                                        fontSize={11}
-                                        stroke="var(--muted-foreground)"
-                                    />
-                                    <Tooltip
-                                        formatter={(v) =>
-                                            mainCurrency
-                                                ? formatAmount(Number(v), mainCurrency)
-                                                : String(v)
-                                        }
-                                        contentStyle={{
-                                            background: "var(--popover)",
-                                            border: "1px solid var(--border)",
-                                        }}
-                                    />
-                                    <Bar
-                                        dataKey="open"
-                                        fill="var(--warning)"
-                                        radius={[3, 3, 0, 0]}
-                                    />
-                                </BarChart>
-                            </ResponsiveContainer>
-                        </div>
-                    ) : (
-                        <p className="py-16 text-center text-sm text-muted-foreground">
-                            No open invoices.
-                        </p>
-                    )}
-                </div>
-                <MatchRate
-                    matched={data.matched}
-                    unmatched={data.unmatched}
-                    exceptions={data.exceptions}
-                />
-            </div>
+            <CashInsights />
+
+            <MatchRate
+                matched={data.matched}
+                unmatched={data.unmatched}
+                exceptions={data.exceptions}
+            />
 
             <div className="rounded-lg border bg-card">
                 <div className="flex items-center justify-between border-b px-4 py-3">
@@ -232,7 +157,9 @@ export function LiveDashboard() {
                         >
                             <span className="flex items-center gap-3">
                                 <Pill tone="warning">{u.side}</Pill>
-                                <span className="font-mono text-xs">{shortId(u.record_id)}</span>
+                                <span className="font-medium">
+                                    {recordLabel(names[u.record_id], u.record_id)}
+                                </span>
                             </span>
                             <span className="text-muted-foreground">{u.reason}</span>
                         </li>
@@ -243,19 +170,6 @@ export function LiveDashboard() {
                         </li>
                     )}
                 </ul>
-                {data.open_invoices.length > 0 && (
-                    <p className="border-t px-4 py-2 text-xs text-muted-foreground">
-                        Largest open invoice:{" "}
-                        {(() => {
-                            const top = [...data.open_invoices].sort(
-                                (a, b) => b.open_minor - a.open_minor,
-                            )[0];
-                            return top
-                                ? `${top.counterparty ?? "Unknown"} · ${minorText(top.open_minor, top.currency)}`
-                                : "";
-                        })()}
-                    </p>
-                )}
             </div>
         </div>
     );
