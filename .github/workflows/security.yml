@@ -14,11 +14,16 @@ permissions:
 jobs:
   secrets:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read  # the action lists the PR's commits
     steps:
       - uses: actions/checkout@v7
         with: {fetch-depth: 0}
       - uses: gitleaks/gitleaks-action@v3
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # required to scan pull requests
+          GITLEAKS_ENABLE_COMMENTS: "false"
           GITLEAKS_CONFIG: .gitleaks.toml
 
   python-sast:
@@ -62,7 +67,7 @@ jobs:
                   forecast-service, action-service]
     steps:
       - uses: actions/checkout@v7
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
       - uses: docker/build-push-action@v7
         with:
           context: .
@@ -98,7 +103,7 @@ jobs:
         continue-on-error: true
         with: {sarif_file: checkov.sarif, category: checkov}
       - name: Hadolint (Dockerfile)
-        uses: hadolint/hadolint-action@v3.1.0
+        uses: hadolint/hadolint-action@v3.5.0
         with: {dockerfile: Dockerfile, no-fail: true}
       - name: Validate k8s manifests
         run: |
