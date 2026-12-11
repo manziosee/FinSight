@@ -4,7 +4,6 @@ import {
     Bar,
     BarChart,
     CartesianGrid,
-    Cell,
     Pie,
     PieChart,
     ResponsiveContainer,
@@ -262,8 +261,6 @@ export function LiveDashboard() {
     );
 }
 
-const RATE_COLORS = ["var(--success)", "var(--warning)", "var(--danger)"];
-
 function MatchRate({
     matched,
     unmatched,
@@ -274,9 +271,9 @@ function MatchRate({
     exceptions: number;
 }) {
     const rows = [
-        { name: "Matched", value: matched },
-        { name: "Unmatched", value: unmatched },
-        { name: "Exceptions", value: exceptions },
+        { name: "Matched", value: matched, fill: "var(--success)" },
+        { name: "Unmatched", value: unmatched, fill: "var(--warning)" },
+        { name: "Exceptions", value: exceptions, fill: "var(--danger)" },
     ];
     const total = matched + unmatched + exceptions;
     const rate = total ? Math.round((matched / total) * 100) : 0;
@@ -295,11 +292,7 @@ function MatchRate({
                                 paddingAngle={total > 1 ? 2 : 0}
                                 stroke="none"
                                 isAnimationActive
-                            >
-                                {rows.map((r, i) => (
-                                    <Cell key={r.name} fill={RATE_COLORS[i]} />
-                                ))}
-                            </Pie>
+                            />
                             <Tooltip
                                 contentStyle={{
                                     background: "var(--popover)",
@@ -316,11 +309,11 @@ function MatchRate({
                     </div>
                 </div>
                 <ul className="space-y-2 text-sm">
-                    {rows.map((r, i) => (
+                    {rows.map((r) => (
                         <li key={r.name} className="flex items-center gap-2">
                             <span
                                 className="size-2.5 rounded-full"
-                                style={{ background: RATE_COLORS[i] }}
+                                style={{ background: r.fill }}
                             />
                             {r.name}
                             <span className="num ml-auto font-medium">{r.value}</span>

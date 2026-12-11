@@ -13,9 +13,6 @@
     "test": "vitest run",
     "test:watch": "vitest"
   },
-  "overrides": {
-    "rolldown": "1.2.1"
-  },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
     "@pdf-lib/fontkit": "^1.1.1",
@@ -64,7 +61,7 @@
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.93.0",
     "react-resizable-panels": "^4.27.2",
-    "recharts": "^2.15.4",
+    "recharts": "^3.11.1",
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.3",
     "tailwindcss": "^4.3.5",
