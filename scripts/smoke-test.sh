@@ -77,4 +77,7 @@ curl -sf "${BASE}/v1/graph/entities/cust_abc?depth=3" -H "Authorization: Bearer 
   | $PY -c "import sys,json;d=json.load(sys.stdin);print('  ok - connected nodes:', len(d.get('connected',[])))" \
   || echo "  warn - graph lookup returned no data (non-fatal in CI without neo4j warmup)"
 
+echo "[8/8] ledger and maker-checker approvals"
+BASE="$BASE" TOKEN="$TOKEN" $PY scripts/smoke_approvals.py || fail "ledger / approvals"
+
 echo "SMOKE PASS"

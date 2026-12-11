@@ -50,6 +50,7 @@ class Settings(ServiceSettings):
             ("/v1/data", self.ingestion_url, "ingestion"),
             ("/v1/transactions/understand", self.normalization_url, "normalization"),
             ("/v1/transactions/explain", self.intelligence_url, "intelligence"),
+            ("/v1/transactions", self.reconciliation_url, "transactions"),
             ("/v1/financial/ask", self.intelligence_url, "intelligence"),
             ("/v1/graph", self.graph_url, "graph"),
             ("/v1/payments/match", self.reconciliation_url, "reconciliation"),

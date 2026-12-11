@@ -2,6 +2,8 @@ import { LiveTransactions } from "@/components/finsight/live/transactions";
 import { useSession } from "@/components/finsight/session";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api";
 import { FileSpreadsheet } from "lucide-react";
 import { RowActions } from "@/components/finsight/row-actions";
 import { toast } from "sonner";
@@ -419,12 +421,21 @@ function EditRecordDialog({
 
 function TransactionsPage() {
     const { isLive } = useSession();
+    // Sample records show what the page looks like until the workspace has its own.
+    const insights = useQuery({
+        queryKey: ["insights", ""],
+        queryFn: () => api.cashInsights(),
+        enabled: isLive,
+    });
+    const isEmpty = insights.data?.currency === null;
     return isLive ? (
         <div className="space-y-10">
             <LiveTransactions />
-            <div className="mx-auto max-w-7xl border-t pt-8">
-                <SampleTransactions embedded />
-            </div>
+            {isEmpty && (
+                <div className="mx-auto max-w-7xl border-t pt-8">
+                    <SampleTransactions embedded />
+                </div>
+            )}
         </div>
     ) : (
         <SampleTransactions />

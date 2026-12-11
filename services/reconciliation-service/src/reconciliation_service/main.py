@@ -6,6 +6,7 @@ import datetime as dt
 from fastapi import Depends, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from finsight_common.app import create_app
 from finsight_common.auth import Principal, require_scopes
@@ -24,6 +25,7 @@ from finsight_common.messaging import KafkaConnection, KafkaEventBus
 from finsight_common.schemas import RecordType
 from reconciliation_service import __version__
 from reconciliation_service.config import get_settings
+from reconciliation_service.ledger_api import build_router
 from reconciliation_service.matching import Candidate, reconcile, score
 from reconciliation_service.models import (
     Match,
@@ -81,6 +83,10 @@ async def _on_normalized(body: dict) -> None:
                     occurred_at=rec.occurred_at,
                     ingestion_id=rec.ingestion_id,
                     raw=rec.metadata.get("raw", {}),
+                    direction=rec.direction,
+                    description=rec.description,
+                    source=str(rec.source),
+                    counterparty_name=(rec.counterparty.name if rec.counterparty else None),
                 )
             )
     log.info("records.stored", ingestion_id=env.data.ingestion_id, count=len(env.data.records))
@@ -113,6 +119,8 @@ app = create_app(
     on_shutdown=_shutdown,
     audit_publisher=_audit_publisher,
 )
+
+app.include_router(build_router(db))
 
 
 # --- schemas --------------------------------------------------------------
@@ -178,6 +186,30 @@ def _match_out(m: Match) -> MatchOut:
     )
 
 
+async def _undo_match(session: AsyncSession, m: Match) -> None:
+    """A rejected or corrected match no longer pays its invoices; a correction pays the
+    invoice the reviewer picked instead."""
+    invoice_ids = m.invoice_ids or [m.invoice_id]
+    wanted = {m.payment_id, *invoice_ids, *filter(None, [m.corrected_invoice_id])}
+    stmt = select(StoredRecord).where(
+        StoredRecord.id.in_(wanted), StoredRecord.tenant_id == m.tenant_id
+    )
+    records = {r.id: r for r in (await session.execute(stmt)).scalars()}
+    share = m.amount_applied_minor // max(1, len(invoice_ids))
+    for iid in invoice_ids:
+        invoice = records.get(iid)
+        if invoice and invoice.settled_at is None:
+            invoice.applied_minor = max(0, invoice.applied_minor - share)
+            invoice.matched = False
+    payment = records.get(m.payment_id)
+    target = records.get(m.corrected_invoice_id or "")
+    if payment:
+        payment.matched = target is not None
+    if payment and target and target.settled_at is None:
+        target.applied_minor = min(target.amount_minor, target.applied_minor + payment.amount_minor)
+        target.matched = target.applied_minor >= target.amount_minor
+
+
 # --- endpoints -----------------------------------------------------------
 
 
@@ -194,6 +226,8 @@ async def run(
         weights = await load_weights(session, principal.tenant_id)
 
         # a run recomputes from scratch — prior runs' applied balances are not carried over
+        # (except invoices a person marked as paid: those stay paid and out of matching)
+        rows = [r for r in rows if r.settled_at is None]
         for r in rows:
             r.applied_minor = 0
             r.matched = False
@@ -219,11 +253,14 @@ async def run(
         out_matches: list[Match] = []
         for pid, iids, ms in res.matches:
             for iid in iids:
-                if iid in rec_by_id:
-                    rec_by_id[iid].applied_minor = (rec_by_id[iid].applied_minor or 0) + (
-                        ms.amount_applied_minor // max(1, len(iids))
+                if inv := rec_by_id.get(iid):
+                    inv.applied_minor += ms.amount_applied_minor // max(1, len(iids))
+                    # paid by this match, or by several partial payments together
+                    inv.matched = (
+                        inv.matched
+                        or ms.residual_minor == 0
+                        or inv.applied_minor >= inv.amount_minor
                     )
-                    rec_by_id[iid].matched = ms.residual_minor == 0
             if pid in rec_by_id:
                 rec_by_id[pid].matched = True
             m = Match(
@@ -340,6 +377,8 @@ async def review_match(
         m.reviewed_at = dt.datetime.now(dt.UTC)
         if body.decision == "correct":
             m.corrected_invoice_id = body.corrected_invoice_id
+        if body.decision != "accept":
+            await _undo_match(session, m)
 
         session.add(
             MatchFeedback(

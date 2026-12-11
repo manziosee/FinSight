@@ -1,4 +1,4 @@
-import { render, screen, cleanup, waitFor } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { WorkspaceProvider } from "@/components/finsight/workspace-context";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -69,6 +69,40 @@ const summary = {
         },
     ],
 };
+const record = {
+    id: "rec_1",
+    type: "invoice",
+    direction: "inbound",
+    source: "erp",
+    occurred_at: "2026-12-03T00:00:00Z",
+    counterparty: "Kigali Foods",
+    reference: "INV-440",
+    description: null,
+    amount_minor: 120_000_000,
+    open_minor: 120_000_000,
+    currency: "RWF",
+    status: "open",
+    flagged: false,
+};
+const request = (over: object) => ({
+    action: "mark_invoice_paid",
+    label: "Mark invoice as paid",
+    record_id: "rec_1",
+    subject: record,
+    note: "Paid in cash",
+    status: "pending_approval",
+    requires_approval: true,
+    requested_by: "alice.k",
+    requested_at: "2026-12-10T10:00:00Z",
+    decided_by: null,
+    decided_at: null,
+    decision_note: null,
+    result: {},
+    error: null,
+    can_decide: false,
+    can_cancel: false,
+    ...over,
+});
 const routes: [RegExp, unknown][] = [
     [
         /\/api\/session$/,
@@ -76,7 +110,14 @@ const routes: [RegExp, unknown][] = [
             authenticated: true,
             clientId: "demo-client",
             tenantId: "tenant_demo",
-            scopes: ["audit:read", "data:write", "members:manage"],
+            scopes: [
+                "audit:read",
+                "data:write",
+                "members:manage",
+                "transactions:read",
+                "actions:execute",
+                "actions:approve",
+            ],
             expiresAt: "2099-01-01T00:00:00Z",
             apiUrl: "https://api.example",
         },
@@ -106,8 +147,69 @@ const routes: [RegExp, unknown][] = [
     [/reconciliation\/run-1\/matches/, [match]],
     [/reconciliation\/run-1$/, run],
     [
-        /actions\/catalog/,
-        { send_payment_reminder: { scopes: ["actions:execute"], requires_approval: true } },
+        /\/actions\/requests\?state=waiting/,
+        { items: [request({ id: "req-1", can_decide: true })], total: 1, waiting: 1 },
+    ],
+    [/\/actions\/requests\/req-1\/approve/, request({ id: "req-1", status: "completed" })],
+    [
+        /\/actions\/execute/,
+        {
+            action_id: "a1",
+            action: "mark_invoice_paid",
+            status: "pending_approval",
+            requires_approval: true,
+            detail: "",
+        },
+    ],
+    [
+        /\/transactions\/insights/,
+        {
+            currencies: ["RWF"],
+            currency: "RWF",
+            invoiced_minor: 200_000_000,
+            collected_minor: 80_000_000,
+            open_minor: 120_000_000,
+            open_over_30_days_minor: 0,
+            money_in_minor: 80_000_000,
+            money_out_minor: 500_000,
+            collection_rate: 0.4,
+            average_days_to_pay: 9.2,
+            monthly: [
+                {
+                    month: "2026-12",
+                    invoiced_minor: 200_000_000,
+                    money_in_minor: 80_000_000,
+                    money_out_minor: 500_000,
+                },
+            ],
+            aging: [{ bucket: "0-30", open_minor: 120_000_000, invoices: 1 }],
+            top_debtors: [
+                { name: "Kigali Foods", open_minor: 120_000_000, invoices: 1, oldest_days: 5 },
+            ],
+        },
+    ],
+    [
+        /\/transactions\/rec_1$/,
+        { ...record, original_row: {}, settled: null, flag: null, linked: [] },
+    ],
+    [
+        /\/transactions\?/,
+        {
+            items: [record],
+            total: 1,
+            limit: 50,
+            offset: 0,
+            totals: [
+                {
+                    currency: "RWF",
+                    count: 1,
+                    money_in_minor: 0,
+                    money_out_minor: 0,
+                    invoiced_minor: 120_000_000,
+                    open_minor: 120_000_000,
+                },
+            ],
+        },
     ],
     [
         /\/forecast$/,
@@ -174,17 +276,24 @@ function renderLive(Component: ComponentType) {
     return render(<RouterProvider router={router} />);
 }
 
+const calls = () => vi.mocked(fetch).mock.calls.map(([url]) => String(url));
+const sent = (path: string) =>
+    vi
+        .mocked(fetch)
+        .mock.calls.filter(([url]) => String(url).endsWith(path))
+        .map(([, init]) => JSON.parse(String(init?.body)) as unknown);
+
 describe("live pages render API data", () => {
     it.each<[string, ComponentType, RegExp]>([
-        ["dashboard", LiveDashboard, /Open receivables · RWF/],
+        ["dashboard", LiveDashboard, /Still owed to you/],
         ["sources", LiveSources, /Upload financial data/],
         ["reconciliation", LiveReconciliation, /Amount and reference agree/],
-        ["transactions", LiveTransactions, /Understand a transaction/],
+        ["transactions", LiveTransactions, /INV-440/],
         ["counterparties", LiveCounterparties, /How are two entities connected/],
         ["ask", LiveAsk, /Ask about your money/],
         ["anomalies", LiveAnomalies, /Scan open invoices \(1\)/],
         ["forecast", LiveForecast, /risk: low/],
-        ["approvals", LiveApprovals, /Send payment reminder/],
+        ["approvals", LiveApprovals, /Mark invoice as paid/],
         ["reports", LiveReports, /no payment found/],
         ["audit", LiveAudit, /POST \/v1\/reconciliation\/run/],
         ["developers", LiveDevelopers, /Create an API key/],
@@ -195,8 +304,57 @@ describe("live pages render API data", () => {
         await waitFor(() => expect(screen.getAllByText(text).length).toBeGreaterThan(0));
     });
 
+    it("shows cash insights on the dashboard", async () => {
+        renderLive(LiveDashboard);
+        await screen.findByText("Who owes you most");
+        expect(screen.getByText("9 days")).toBeTruthy();
+        expect(screen.getByText("40%")).toBeTruthy();
+    });
+
+    it("asks for an invoice to be marked as paid from the ledger", async () => {
+        renderLive(LiveTransactions);
+        fireEvent.click(await screen.findByText("INV-440"));
+        fireEvent.click(await screen.findByRole("button", { name: "Mark as paid" }));
+        fireEvent.change(screen.getByLabelText("Note"), { target: { value: "cash, receipt 118" } });
+        fireEvent.click(screen.getByRole("button", { name: "Send for approval" }));
+        await waitFor(() => expect(sent("/actions/execute")).toHaveLength(1));
+        expect(sent("/actions/execute")[0]).toEqual({
+            action: "mark_invoice_paid",
+            params: { target_id: "rec_1", note: "cash, receipt 118" },
+            dry_run: false,
+        });
+    });
+
+    it("searches the ledger on the server", async () => {
+        renderLive(LiveTransactions);
+        await screen.findByText("INV-440");
+        fireEvent.change(screen.getByLabelText("Search transactions"), {
+            target: { value: "kigali & co" },
+        });
+        fireEvent.click(screen.getByRole("button", { name: "Unpaid invoices" }));
+        await waitFor(() => {
+            const last = new URL(
+                calls()
+                    .filter((c) => c.includes("/transactions?"))
+                    .at(-1)!,
+                "http://x",
+            );
+            expect(last.searchParams.get("q")).toBe("kigali & co");
+            expect(last.searchParams.getAll("status")).toEqual(["open", "partially_paid"]);
+        });
+    });
+
+    it("approves a request only after confirming", async () => {
+        renderLive(LiveApprovals);
+        fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
+        expect(sent("/approve")).toHaveLength(0);
+        fireEvent.change(await screen.findByLabelText("Note"), { target: { value: "ok" } });
+        fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+        await waitFor(() => expect(sent("/approve")).toEqual([{ note: "ok" }]));
+    });
+
     it("shows RWF amounts without inventing decimals", async () => {
         renderLive(LiveDashboard);
-        await waitFor(() => expect(screen.getAllByText("RWF 1,000,000").length).toBeGreaterThan(0));
+        await waitFor(() => expect(screen.getAllByText("RWF 1,200,000").length).toBeGreaterThan(0));
     });
 });

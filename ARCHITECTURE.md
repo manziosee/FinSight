@@ -60,6 +60,8 @@ flowchart TB
   IN --- PG & S3
   NO --- S3
   RE --- PG
+  AC --- PG
+  AC -- approved actions --> RE
   GR --- NEO
   GW --- RD
 ```

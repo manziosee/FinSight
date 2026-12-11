@@ -116,11 +116,11 @@ TanStack Start app with its own server:
 | [ingestion-service](services/ingestion-service) | Accept raw data → object storage → `data.ingested` | ✅ real |
 | [normalization-service](services/normalization-service) | Parse → Universal Financial Schema → `transaction.normalized` | ✅ real |
 | [graph-service](services/graph-service) | Build & query the financial graph (Neo4j) | ✅ real |
-| [reconciliation-service](services/reconciliation-service) | Match payments ↔ invoices with confidence, explanations, review loop | ✅ real |
+| [reconciliation-service](services/reconciliation-service) | Match payments ↔ invoices, review loop, transactions ledger, cash insights | ✅ real |
 | [intelligence-service](services/intelligence-service) | Evidence-grounded explain / ask (bring-your-own-AI) | ✅ real |
 | [anomaly-service](services/anomaly-service) | Rule + statistical anomaly detection | 🧪 scaffold |
 | [forecast-service](services/forecast-service) | Cash-flow forecasting & simulation | 🧪 scaffold |
-| [action-service](services/action-service) | Approval-gated actions + AI-agent tool surface | 🧪 scaffold |
+| [action-service](services/action-service) | Maker-checker actions: request, approve, carry out | ✅ real |
 | [frontend](frontend) | Workspace UI (TanStack Start): every API feature, server-side session | ✅ real |
 | [console](console) | Minimal Next.js reference UI (superseded by `frontend`) | ✅ real |
 
