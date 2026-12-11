@@ -34,7 +34,7 @@ services:
     environment:
       POSTGRES_USER: finsight
       POSTGRES_PASSWORD: finsight_local_pw
-      POSTGRES_MULTIPLE_DATABASES: identity,ingestion,normalization,reconciliation
+      POSTGRES_MULTIPLE_DATABASES: identity,ingestion,normalization,reconciliation,action
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./infra/local/postgres-init.sh:/docker-entrypoint-initdb.d/00-multi-db.sh:ro
@@ -298,7 +298,13 @@ services:
   action-service:
     <<: *service-base
     build: {context: ., dockerfile: Dockerfile, args: {SERVICE: action-service}}
-    environment: {<<: *python-env}
+    environment:
+      <<: *python-env
+      FINSIGHT_ACTION_DB_DSN: postgresql+asyncpg://finsight:finsight_local_pw@postgres:5432/action
+      FINSIGHT_RECONCILIATION_URL: http://reconciliation-service:8000
+    depends_on:
+      postgres: {condition: service_healthy}
+      redpanda: {condition: service_healthy}
     expose: ["8000"]
 
   api-gateway:

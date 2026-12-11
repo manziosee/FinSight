@@ -202,13 +202,131 @@ export interface ForecastResponse {
     risk: string;
     status?: string;
 }
-export type ActionCatalog = Record<string, { scopes: string[]; requires_approval: boolean }>;
+export type ActionName =
+    | "send_payment_reminder"
+    | "mark_invoice_paid"
+    | "reopen_invoice"
+    | "flag_transaction"
+    | "clear_flag"
+    | "create_reconciliation_run";
 export interface ActionResult {
     action_id: string;
     action: string;
     status: string;
     requires_approval: boolean;
     detail: string;
+}
+export interface ActionRequest {
+    id: string;
+    action: string;
+    label: string;
+    record_id: string | null;
+    subject: {
+        type?: string | null;
+        counterparty?: string | null;
+        reference?: string | null;
+        amount_minor?: number | null;
+        open_minor?: number | null;
+        currency?: string | null;
+    };
+    note: string | null;
+    status: "pending_approval" | "approved" | "completed" | "failed" | "rejected" | "cancelled";
+    requires_approval: boolean;
+    requested_by: string;
+    requested_at: string;
+    decided_by: string | null;
+    decided_at: string | null;
+    decision_note: string | null;
+    result: { message?: string; draft?: { to: string; subject: string; body: string } };
+    error: string | null;
+    can_decide: boolean;
+    can_cancel: boolean;
+}
+export interface ActionRequestPage {
+    items: ActionRequest[];
+    total: number;
+    waiting: number;
+}
+
+export type LedgerStatus =
+    "open" | "partially_paid" | "paid" | "matched" | "unmatched" | "recorded";
+export interface LedgerRecord {
+    id: string;
+    type: string;
+    direction: string;
+    source: string | null;
+    occurred_at: string;
+    counterparty: string | null;
+    reference: string | null;
+    description: string | null;
+    amount_minor: number;
+    open_minor: number;
+    currency: string;
+    status: LedgerStatus;
+    flagged: boolean;
+}
+export interface LedgerPage {
+    items: LedgerRecord[];
+    total: number;
+    limit: number;
+    offset: number;
+    totals: {
+        currency: string;
+        count: number;
+        money_in_minor: number;
+        money_out_minor: number;
+        invoiced_minor: number;
+        open_minor: number;
+    }[];
+}
+interface LedgerMark {
+    at: string;
+    by: string | null;
+    note: string | null;
+}
+export interface LedgerDetail extends LedgerRecord {
+    original_row: Record<string, unknown>;
+    settled: LedgerMark | null;
+    flag: LedgerMark | null;
+    linked: {
+        match_id: string;
+        record: LedgerRecord;
+        match_type: string;
+        confidence: number;
+        explanation: string;
+        status: string;
+    }[];
+}
+export interface LedgerQuery {
+    q?: string;
+    status?: LedgerStatus[];
+    currency?: string;
+    flagged?: boolean;
+    from?: string;
+    to?: string;
+    sort?: "newest" | "oldest" | "largest" | "smallest";
+    limit?: number;
+    offset?: number;
+}
+export interface CashInsights {
+    currencies: string[];
+    currency: string | null;
+    invoiced_minor: number;
+    collected_minor: number;
+    open_minor: number;
+    open_over_30_days_minor: number;
+    money_in_minor: number;
+    money_out_minor: number;
+    collection_rate: number | null;
+    average_days_to_pay: number | null;
+    monthly: {
+        month: string;
+        invoiced_minor: number;
+        money_in_minor: number;
+        money_out_minor: number;
+    }[];
+    aging: { bucket: string; open_minor: number; invoices: number }[];
+    top_debtors: { name: string; open_minor: number; invoices: number; oldest_days: number }[];
 }
 export interface AuditEntry {
     tenant_id: string;
@@ -352,9 +470,34 @@ export const api = {
         currency: string;
     }) => post<ForecastResponse>("forecast", body),
 
-    actionsCatalog: () => request<ActionCatalog>(v1("actions/catalog")),
-    executeAction: (action: string, params: Record<string, unknown>, dryRun: boolean) =>
-        post<ActionResult>("actions/execute", { action, params, dry_run: dryRun }),
+    transactions: (query: LedgerQuery = {}) => {
+        const params = new URLSearchParams();
+        for (const [key, value] of Object.entries(query))
+            for (const v of Array.isArray(value) ? value : [value])
+                if (v !== undefined && v !== "") params.append(key, String(v));
+        return request<LedgerPage>(v1(`transactions?${params}`));
+    },
+    transaction: (id: string) =>
+        request<LedgerDetail>(v1(`transactions/${encodeURIComponent(id)}`)),
+    cashInsights: (currency?: string) =>
+        request<CashInsights>(
+            v1(
+                `transactions/insights${currency ? `?currency=${encodeURIComponent(currency)}` : ""}`,
+            ),
+        ),
+
+    requestAction: (action: ActionName, targetId: string, note: string) =>
+        post<ActionResult>("actions/execute", {
+            action,
+            params: { target_id: targetId, note },
+            dry_run: false,
+        }),
+    actionRequests: (state: "waiting" | "done", offset = 0) =>
+        request<ActionRequestPage>(v1(`actions/requests?state=${state}&limit=50&offset=${offset}`)),
+    decideAction: (id: string, decision: "approve" | "reject" | "cancel", note: string) =>
+        post<ActionRequest>(`actions/requests/${encodeURIComponent(id)}/${decision}`, {
+            note: note || null,
+        }),
 
     audit: (limit = 500) => request<AuditEntry[]>(v1(`audit?limit=${limit}`)),
     createApiKey: (name: string, scopes: string[]) =>

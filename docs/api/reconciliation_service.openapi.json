@@ -54,6 +54,319 @@
         }
       }
     },
+    "/v1/transactions": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "List Transactions",
+        "description": "Every record in the books, filtered, with per-currency totals for the whole filter.",
+        "operationId": "list_transactions_v1_transactions_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Customer, reference or text",
+              "title": "Q"
+            },
+            "description": "Customer, reference or text"
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Type"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "open",
+                      "partially_paid",
+                      "paid",
+                      "matched",
+                      "unmatched",
+                      "recorded"
+                    ],
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Repeat for several",
+              "title": "Status"
+            },
+            "description": "Repeat for several"
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 3
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "flagged",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Flagged"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "newest",
+                "oldest",
+                "largest",
+                "smallest"
+              ],
+              "type": "string",
+              "default": "newest",
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/transactions/insights": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Insights",
+        "description": "Invoiced vs received by month, how old unpaid invoices are, and who owes the most.",
+        "operationId": "insights_v1_transactions_insights_get",
+        "parameters": [
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 3
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "months",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 24,
+              "minimum": 1,
+              "default": 6,
+              "title": "Months"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashInsights"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/transactions/{record_id}": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Get Transaction",
+        "description": "One record, the original row it came from, and what it was matched with.",
+        "operationId": "get_transaction_v1_transactions__record_id__get",
+        "parameters": [
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Record Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/reconciliation/run": {
       "post": {
         "tags": [
@@ -336,6 +649,165 @@
   },
   "components": {
     "schemas": {
+      "AgingBucket": {
+        "properties": {
+          "bucket": {
+            "type": "string",
+            "title": "Bucket"
+          },
+          "open_minor": {
+            "type": "integer",
+            "title": "Open Minor"
+          },
+          "invoices": {
+            "type": "integer",
+            "title": "Invoices"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bucket",
+          "open_minor",
+          "invoices"
+        ],
+        "title": "AgingBucket"
+      },
+      "CashInsights": {
+        "properties": {
+          "currencies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Currencies",
+            "description": "Every currency in the books, most used first."
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "title": "As Of"
+          },
+          "invoiced_minor": {
+            "type": "integer",
+            "title": "Invoiced Minor",
+            "default": 0
+          },
+          "collected_minor": {
+            "type": "integer",
+            "title": "Collected Minor",
+            "default": 0
+          },
+          "open_minor": {
+            "type": "integer",
+            "title": "Open Minor",
+            "default": 0
+          },
+          "open_over_30_days_minor": {
+            "type": "integer",
+            "title": "Open Over 30 Days Minor",
+            "default": 0
+          },
+          "money_in_minor": {
+            "type": "integer",
+            "title": "Money In Minor",
+            "default": 0
+          },
+          "money_out_minor": {
+            "type": "integer",
+            "title": "Money Out Minor",
+            "default": 0
+          },
+          "collection_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collection Rate"
+          },
+          "average_days_to_pay": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Days To Pay"
+          },
+          "monthly": {
+            "items": {
+              "$ref": "#/components/schemas/MonthPoint"
+            },
+            "type": "array",
+            "title": "Monthly"
+          },
+          "aging": {
+            "items": {
+              "$ref": "#/components/schemas/AgingBucket"
+            },
+            "type": "array",
+            "title": "Aging"
+          },
+          "top_debtors": {
+            "items": {
+              "$ref": "#/components/schemas/Debtor"
+            },
+            "type": "array",
+            "title": "Top Debtors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currencies",
+          "currency",
+          "as_of"
+        ],
+        "title": "CashInsights"
+      },
+      "Debtor": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "open_minor": {
+            "type": "integer",
+            "title": "Open Minor"
+          },
+          "invoices": {
+            "type": "integer",
+            "title": "Invoices"
+          },
+          "oldest_days": {
+            "type": "integer",
+            "title": "Oldest Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "open_minor",
+          "invoices",
+          "oldest_days"
+        ],
+        "title": "Debtor"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -348,6 +820,395 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "LedgerDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "direction": {
+            "type": "string",
+            "title": "Direction"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Occurred At"
+          },
+          "counterparty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counterparty"
+          },
+          "counterparty_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counterparty Id"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          },
+          "open_minor": {
+            "type": "integer",
+            "title": "Open Minor",
+            "description": "Still owed; 0 for anything but an unpaid invoice."
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "partially_paid",
+              "paid",
+              "matched",
+              "unmatched",
+              "recorded"
+            ],
+            "title": "Status"
+          },
+          "flagged": {
+            "type": "boolean",
+            "title": "Flagged"
+          },
+          "ingestion_id": {
+            "type": "string",
+            "title": "Ingestion Id"
+          },
+          "original_row": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Original Row"
+          },
+          "settled": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Settlement"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "flag": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Settlement"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "linked": {
+            "items": {
+              "$ref": "#/components/schemas/LinkedRecord"
+            },
+            "type": "array",
+            "title": "Linked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "direction",
+          "occurred_at",
+          "amount_minor",
+          "open_minor",
+          "currency",
+          "status",
+          "flagged",
+          "ingestion_id",
+          "original_row",
+          "linked"
+        ],
+        "title": "LedgerDetail"
+      },
+      "LedgerPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerRecord"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "totals": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerTotals"
+            },
+            "type": "array",
+            "title": "Totals"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset",
+          "totals"
+        ],
+        "title": "LedgerPage"
+      },
+      "LedgerRecord": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "direction": {
+            "type": "string",
+            "title": "Direction"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Occurred At"
+          },
+          "counterparty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counterparty"
+          },
+          "counterparty_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counterparty Id"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          },
+          "open_minor": {
+            "type": "integer",
+            "title": "Open Minor",
+            "description": "Still owed; 0 for anything but an unpaid invoice."
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "partially_paid",
+              "paid",
+              "matched",
+              "unmatched",
+              "recorded"
+            ],
+            "title": "Status"
+          },
+          "flagged": {
+            "type": "boolean",
+            "title": "Flagged"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "direction",
+          "occurred_at",
+          "amount_minor",
+          "open_minor",
+          "currency",
+          "status",
+          "flagged"
+        ],
+        "title": "LedgerRecord"
+      },
+      "LedgerTotals": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "money_in_minor": {
+            "type": "integer",
+            "title": "Money In Minor"
+          },
+          "money_out_minor": {
+            "type": "integer",
+            "title": "Money Out Minor"
+          },
+          "invoiced_minor": {
+            "type": "integer",
+            "title": "Invoiced Minor"
+          },
+          "open_minor": {
+            "type": "integer",
+            "title": "Open Minor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "count",
+          "money_in_minor",
+          "money_out_minor",
+          "invoiced_minor",
+          "open_minor"
+        ],
+        "title": "LedgerTotals"
+      },
+      "LinkedRecord": {
+        "properties": {
+          "match_id": {
+            "type": "string",
+            "title": "Match Id"
+          },
+          "record": {
+            "$ref": "#/components/schemas/LedgerRecord"
+          },
+          "match_type": {
+            "type": "string",
+            "title": "Match Type"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "match_id",
+          "record",
+          "match_type",
+          "confidence",
+          "explanation",
+          "status"
+        ],
+        "title": "LinkedRecord"
       },
       "MatchOut": {
         "properties": {
@@ -411,6 +1272,34 @@
           "status"
         ],
         "title": "MatchOut"
+      },
+      "MonthPoint": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "title": "Month"
+          },
+          "invoiced_minor": {
+            "type": "integer",
+            "title": "Invoiced Minor"
+          },
+          "money_in_minor": {
+            "type": "integer",
+            "title": "Money In Minor"
+          },
+          "money_out_minor": {
+            "type": "integer",
+            "title": "Money Out Minor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "invoiced_minor",
+          "money_in_minor",
+          "money_out_minor"
+        ],
+        "title": "MonthPoint"
       },
       "PairRequest": {
         "properties": {
@@ -537,6 +1426,42 @@
           "matches"
         ],
         "title": "RunResult"
+      },
+      "Settlement": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at"
+        ],
+        "title": "Settlement"
       },
       "UnmatchedOut": {
         "properties": {

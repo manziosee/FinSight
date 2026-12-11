@@ -36,6 +36,7 @@ const SCOPE_LABELS: Record<string, string> = {
     "financial:ask": "Ask FinSight",
     "forecast:run": "Run forecasts",
     "actions:execute": "Request actions",
+    "actions:approve": "Approve actions",
     "api-keys:write": "Manage API keys",
     "audit:read": "View audit log",
     "members:manage": "Manage team",

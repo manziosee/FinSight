@@ -3,7 +3,7 @@ from __future__ import annotations
 import datetime as dt
 import uuid
 
-from sqlalchemy import JSON, DateTime, Float, Integer, String, Text
+from sqlalchemy import JSON, BigInteger, DateTime, Float, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from finsight_common.db import Base
@@ -23,7 +23,7 @@ class StoredRecord(Base):
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     tenant_id: Mapped[str] = mapped_column(String(64), index=True)
     type: Mapped[str] = mapped_column(String(32), index=True)
-    amount_minor: Mapped[int] = mapped_column(Integer)
+    amount_minor: Mapped[int] = mapped_column(BigInteger)
     currency: Mapped[str] = mapped_column(String(3))
     reference: Mapped[str | None] = mapped_column(String(128), nullable=True)
     counterparty: Mapped[str | None] = mapped_column(String(255), nullable=True)
@@ -31,10 +31,23 @@ class StoredRecord(Base):
     occurred_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True))
     ingestion_id: Mapped[str] = mapped_column(String(64), index=True)
     applied_minor: Mapped[int] = mapped_column(
-        Integer, default=0
+        BigInteger, default=0
     )  # invoices: amount settled so far
     matched: Mapped[bool] = mapped_column(default=False)
     raw: Mapped[dict] = mapped_column(JSON, default=dict)
+
+    # What the ledger shows (and what a person can change through an approved action).
+    direction: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    counterparty_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # Marked paid by a person (cash, another bank...): reconciliation runs leave these alone.
+    settled_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    settled_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    settled_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    flagged_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    flagged_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    flag_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class ReconciliationRun(Base):
@@ -61,8 +74,8 @@ class Match(Base):
     invoice_ids: Mapped[list] = mapped_column(JSON, default=list)  # split matches
     match_type: Mapped[str] = mapped_column(String(24), default="exact")
     confidence: Mapped[float] = mapped_column(Float)
-    amount_applied_minor: Mapped[int] = mapped_column(Integer, default=0)
-    residual_minor: Mapped[int] = mapped_column(Integer, default=0)
+    amount_applied_minor: Mapped[int] = mapped_column(BigInteger, default=0)
+    residual_minor: Mapped[int] = mapped_column(BigInteger, default=0)
     explanation: Mapped[str] = mapped_column(Text)
     signals: Mapped[dict] = mapped_column(JSON, default=dict)
     exceptions: Mapped[list] = mapped_column(JSON, default=list)
