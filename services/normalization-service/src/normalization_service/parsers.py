@@ -165,7 +165,11 @@ def _parse_date(raw: str | None, default_timezone: str = "UTC") -> datetime:
     if not raw:
         return datetime.now(UTC)
     try:
-        parsed = dateparser.parse(str(raw), dayfirst=True)
+        text = str(raw).strip()
+        # 03/04/2026 means 3 April here, but 2026-04-03 is always year-month-day: dateutil's
+        # dayfirst would swap the day and month of ISO dates too.
+        year_first = re.match(r"\d{4}\D", text) is not None
+        parsed = dateparser.parse(text, dayfirst=not year_first, yearfirst=year_first)
         if parsed.tzinfo is None:
             parsed = parsed.replace(tzinfo=source_tz)
         return parsed.astimezone(UTC)

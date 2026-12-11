@@ -55,3 +55,19 @@ def test_unsupported_content_type_returns_empty() -> None:
         )
         == []
     )
+
+
+def test_dates_day_first_unless_the_year_leads() -> None:
+    from normalization_service.parsers import _parse_date
+
+    for text, expected in {
+        "2026-12-02": (12, 2),
+        "2026/12/02": (12, 2),
+        "2026-12-02T08:30:00Z": (12, 2),
+        "02/12/2026": (12, 2),
+        "2-12-2026": (12, 2),
+        "2 Dec 2026": (12, 2),
+        "2026-08-25": (8, 25),
+    }.items():
+        got = _parse_date(text)
+        assert (got.year, got.month, got.day) == (2026, *expected), text
