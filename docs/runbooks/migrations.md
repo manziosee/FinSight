@@ -1,7 +1,7 @@
 # Runbook — Database migrations
 
 Services owning a DB: `identity-service`, `ingestion-service`, `normalization-service`,
-`reconciliation-service`. Each has `alembic.ini` + `migrations/` and its DSN in
+`reconciliation-service`, `action-service`. Each has `alembic.ini` + `migrations/` and its DSN in
 `FINSIGHT_<SVC>_DB_DSN`.
 
 ## Author a migration
