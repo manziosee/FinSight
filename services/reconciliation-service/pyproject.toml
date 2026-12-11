@@ -7,7 +7,7 @@ dependencies = [
     "finsight-common",
     "uvicorn[standard]>=0.53.0",
     "alembic>=1.20.1",
-    "rapidfuzz>=3.9",
+    "rapidfuzz>=3.14.7",
 ]
 
 [build-system]
