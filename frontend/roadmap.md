@@ -6,14 +6,14 @@ Done:
 - [x] Server-side session (httpOnly cookie) and same-origin API proxy; no tokens in the browser.
 - [x] Node server build, Docker image, docker-compose service, Fly.io config; production security headers.
 - [x] Tests for the server session/proxy, API client, money handling and every live page.
+- [x] Roles and team management; transactions with search and filters; cash insights; approvals.
 
 Next — each needs an API first (see API-GAPS.md):
 
-- [ ] User accounts, roles and invitations (replace API-client sign-in for people).
-- [ ] Transactions explorer with search, filters and saved views.
+- [ ] Password or single sign-on accounts and email invitations (people still sign in with a client ID and secret).
 - [ ] Match detail with records, currency and signal breakdown in the review queue.
-- [ ] Fee / write-off / split decisions and an approvals queue with approve/reject.
-- [ ] Counterparty directory, stored anomalies with triage, cash/trend metrics, webhooks.
+- [ ] Fee / write-off / split decisions, routed through approvals.
+- [ ] Counterparty directory, stored anomalies with triage, webhooks.
 
 Frontend-only:
 
