@@ -82,7 +82,7 @@ Both are read at request time, so the same build works in every environment.
 ```bash
 bun run test          # Vitest: server session/proxy, API client, money, every live page
 bun run lint          # ESLint + Prettier
-npx tsc --noEmit      # strict TypeScript
+bun run typecheck     # strict TypeScript
 bun run build         # production build → .output/server/index.mjs (Node)
 ```
 

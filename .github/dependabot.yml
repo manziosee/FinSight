@@ -24,6 +24,12 @@ updates:
     groups:
       frontend-minor:
         update-types: ["minor", "patch"]
+    ignore:
+      # TypeScript 7 has no compiler API yet, so typescript-eslint needs `typescript` on 6.x.
+      # Type-checking already runs on 7 through `@typescript/native`. Remove this once
+      # typescript-eslint supports TS 7: github.com/typescript-eslint/typescript-eslint/issues/10940
+      - dependency-name: "typescript"
+        versions: [">=7"]
   - package-ecosystem: "terraform"
     directory: "/deploy/terraform"
     schedule: {interval: "weekly"}
