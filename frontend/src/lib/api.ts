@@ -53,6 +53,14 @@ function safeJson(text: string): unknown {
     }
 }
 
+function queryString(query: object): string {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(query) as [string, unknown][])
+        for (const v of Array.isArray(value) ? value : [value])
+            if (v !== undefined && v !== "") params.append(key, String(v));
+    return params.toString();
+}
+
 const v1 = (path: string) => `/api/v1/${path}`;
 const post = <T>(path: string, body: unknown) =>
     request<T>(v1(path), { method: "POST", body: JSON.stringify(body) });
@@ -328,6 +336,66 @@ export interface CashInsights {
     aging: { bucket: string; open_minor: number; invoices: number }[];
     top_debtors: { name: string; open_minor: number; invoices: number; oldest_days: number }[];
 }
+export interface AgingBucket {
+    bucket: string;
+    open_minor: number;
+    invoices: number;
+}
+export interface Counterparty {
+    key: string;
+    name: string;
+    invoices: number;
+    invoiced_minor: number;
+    open_invoices: number;
+    open_minor: number;
+    open_over_30_days_minor: number;
+    oldest_days: number | null;
+    aging: AgingBucket[];
+    average_days_to_pay: number | null;
+    money_in_minor: number;
+    money_out_minor: number;
+    last_payment_at: string | null;
+}
+export interface CounterpartyPage {
+    currencies: string[];
+    currency: string | null;
+    items: Counterparty[];
+    total: number;
+    owing: number;
+    open_minor: number;
+    open_over_30_days_minor: number;
+    unnamed_open_minor: number;
+}
+export interface CounterpartyQuery {
+    q?: string;
+    currency?: string;
+    owing?: boolean;
+    limit?: number;
+    offset?: number;
+}
+export interface Statement {
+    currency: string;
+    as_of: string;
+    counterparty: Counterparty;
+    invoices: {
+        id: string;
+        occurred_at: string;
+        reference: string | null;
+        description: string | null;
+        amount_minor: number;
+        paid_minor: number;
+        open_minor: number;
+        age_days: number;
+        status: LedgerStatus;
+    }[];
+    payments: {
+        id: string;
+        occurred_at: string;
+        reference: string | null;
+        description: string | null;
+        amount_minor: number;
+    }[];
+}
 export interface AuditEntry {
     tenant_id: string;
     actor: string;
@@ -470,13 +538,12 @@ export const api = {
         currency: string;
     }) => post<ForecastResponse>("forecast", body),
 
-    transactions: (query: LedgerQuery = {}) => {
-        const params = new URLSearchParams();
-        for (const [key, value] of Object.entries(query))
-            for (const v of Array.isArray(value) ? value : [value])
-                if (v !== undefined && v !== "") params.append(key, String(v));
-        return request<LedgerPage>(v1(`transactions?${params}`));
-    },
+    transactions: (query: LedgerQuery = {}) =>
+        request<LedgerPage>(v1(`transactions?${queryString(query)}`)),
+    counterparties: (query: CounterpartyQuery = {}) =>
+        request<CounterpartyPage>(v1(`counterparties?${queryString(query)}`)),
+    statement: (key: string, currency: string) =>
+        request<Statement>(v1(`counterparties/statement?${queryString({ key, currency })}`)),
     transaction: (id: string) =>
         request<LedgerDetail>(v1(`transactions/${encodeURIComponent(id)}`)),
     cashInsights: (currency?: string) =>

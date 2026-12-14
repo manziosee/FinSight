@@ -5,15 +5,41 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
 import {
-    ApiGap,
-    DataTable,
-    ErrorLine,
-    Page,
-    SourceBadge,
-    cell,
-} from "@/components/finsight/page-kit";
+    CounterpartyDirectory,
+    type DirectorySource,
+} from "@/components/finsight/counterparty-directory";
+import { DataTable, ErrorLine, cell } from "@/components/finsight/page-kit";
+import { useSession } from "@/components/finsight/session";
+
+const LIVE: DirectorySource = {
+    id: "live",
+    list: api.counterparties,
+    statement: api.statement,
+};
 
 export function LiveCounterparties() {
+    const { user } = useSession();
+    return (
+        <div className="space-y-6">
+            <CounterpartyDirectory
+                source={LIVE}
+                live
+                business={{ tenantId: user?.tenantId ?? "", name: user?.title ?? "" }}
+            />
+            <details className="mx-auto max-w-7xl rounded-lg border bg-card">
+                <summary className="cursor-pointer px-5 py-3 text-sm font-medium">
+                    Follow the money trail
+                </summary>
+                <div className="space-y-4 border-t p-5">
+                    <MoneyTrail />
+                </div>
+            </details>
+        </div>
+    );
+}
+
+/** Looks up any record in the financial graph and how two of them are connected. */
+function MoneyTrail() {
     const [entityId, setEntityId] = useState("");
     const [depth, setDepth] = useState(2);
     const [from, setFrom] = useState("");
@@ -21,16 +47,7 @@ export function LiveCounterparties() {
     const entity = useMutation({ mutationFn: () => api.entity(entityId.trim(), depth) });
     const paths = useMutation({ mutationFn: () => api.paths(from.trim(), to.trim()) });
     return (
-        <Page
-            title="Counterparties"
-            subtitle="The financial graph: customers, invoices, payments and bank lines"
-            actions={<SourceBadge live />}
-        >
-            <ApiGap needs="GET /v1/counterparties (directory, balances, merge/split)">
-                A counterparty directory needs a list endpoint. You can explore any entity in the
-                graph by ID — record IDs appear on Reconciliation; customers are{" "}
-                <code>cust_&lt;name&gt;</code>.
-            </ApiGap>
+        <>
             <section className="space-y-3 rounded-lg border bg-card p-5">
                 <form
                     className="flex flex-wrap gap-2"
@@ -150,6 +167,6 @@ export function LiveCounterparties() {
                         </p>
                     ))}
             </section>
-        </Page>
+        </>
     );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { format } from "date-fns";
@@ -21,6 +21,7 @@ import { useWorkspace } from "@/components/finsight/workspace-context";
 import { RowActions } from "@/components/finsight/row-actions";
 import { ErrorLine, Page, SourceBadge } from "@/components/finsight/page-kit";
 import { cn } from "@/lib/utils";
+import { useDebounced } from "@/hooks/use-debounced";
 import { minorText } from "./common";
 import { LedgerStatusPill, shortDate, signedAmount, statusLabel, typeLabel } from "./ledger-common";
 import { RecordDialog } from "./record-dialog";
@@ -40,15 +41,6 @@ const SORTS = {
     largest: "Largest first",
     smallest: "Smallest first",
 } as const;
-
-function useDebounced(value: string, ms = 300) {
-    const [settled, setSettled] = useState(value);
-    useEffect(() => {
-        const t = setTimeout(() => setSettled(value), ms);
-        return () => clearTimeout(t);
-    }, [value, ms]);
-    return settled;
-}
 
 async function fetchAll(query: LedgerQuery): Promise<{ rows: LedgerRecord[]; total: number }> {
     const rows: LedgerRecord[] = [];

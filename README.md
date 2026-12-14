@@ -16,7 +16,8 @@ a web workspace for finance teams and an API for developers.
 [OpenAPI docs](https://finsight-api-gateway.fly.dev/docs) ·
 [Architecture](ARCHITECTURE.md)
 
-No account is needed to look around: visitors get a sample workspace.
+To look around, open the workspace and press **Sign in**: a demo account with example data is
+already filled in.
 
 ![Home: cash collected, money still owed, monthly invoiced and received, unpaid invoices by age](docs/images/home.png)
 
@@ -34,6 +35,7 @@ No account is needed to look around: visitors get a sample workspace.
 | **Reconciliation** | Matches payments to invoices, including part payments, one payment for several invoices, and small over or under payments. Each match has a confidence score and a reason. Uncertain ones wait for a person, and their decisions tune later scores. |
 | **Transactions** | Every record from your files in one searchable, filterable list. Open one to see the original row and what it was matched with. Export to CSV. |
 | **Cash insights** | Invoiced, received and spent per month, unpaid invoices by age, average days to pay, and who owes the most. |
+| **Customers and statements** | Who owes you, how old each unpaid invoice is and how fast they usually pay, with a statement to download as a PDF or send by email. |
 | **Approvals** | Mark an invoice as paid, reopen it, or prepare a payment reminder. One person asks and a different person approves. |
 | **Ask FinSight** | Questions in plain language, answered from your own figures. |
 | **Team and audit** | Add people as admin, analyst or viewer. Every change is recorded with who made it. |

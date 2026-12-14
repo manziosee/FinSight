@@ -238,3 +238,98 @@ def cash_insights(
         "aging": list(aging.values()),
         "top_debtors": sorted(owed.values(), key=lambda d: -d["open_minor"])[:5],
     }
+
+
+def days_to_pay(
+    when: dict[str, dt.datetime], pairs: Iterable[tuple[str, Sequence[str] | None]]
+) -> dict[str, float]:
+    """Days from each matched invoice to the last payment towards it, by invoice id."""
+    waits: dict[str, float] = {}
+    for pid, iids in pairs:
+        for iid in iids or []:
+            if pid in when and iid in when:
+                waited = (when[pid] - when[iid]).total_seconds() / 86400
+                waits[iid] = max(waits.get(iid, 0.0), waited)
+    return waits
+
+
+def counterparty_keys(
+    records: Iterable[Any], pairs: Iterable[tuple[str, Sequence[str] | None]]
+) -> dict[str, str]:
+    """Whose record each one is, by record id ("" = no name).
+
+    A payment that was matched belongs to the customer on its invoice: bank lines often carry
+    a different spelling, or no name at all.
+    """
+    keys = {r.id: r.counterparty or "" for r in records}
+    for pid, iids in pairs:
+        if pid in keys and iids:
+            keys[pid] = keys.get(iids[0]) or keys[pid]
+    return keys
+
+
+def counterparty_directory(
+    records: Iterable[Any],
+    pairs: Sequence[tuple[str, Sequence[str] | None]],
+    *,
+    today: dt.date,
+) -> dict[str, dict[str, Any]]:
+    """One entry per customer or supplier, keyed by their normalized name ("" = no name).
+    ``records`` all share one currency."""
+    rows = list(records)
+    keys = counterparty_keys(rows, pairs)
+    waits = days_to_pay({r.id: r.occurred_at for r in rows}, pairs)
+    out: dict[str, dict[str, Any]] = {}
+    paid_in: dict[str, list[float]] = defaultdict(list)
+
+    for r in rows:
+        key = keys[r.id]
+        p = out.setdefault(
+            key,
+            {
+                "key": key,
+                "name": "",
+                "invoices": 0,
+                "invoiced_minor": 0,
+                "open_invoices": 0,
+                "open_minor": 0,
+                "open_over_30_days_minor": 0,
+                "oldest_days": None,
+                "aging": [
+                    {"bucket": label, "open_minor": 0, "invoices": 0} for _, label in AGING_BUCKETS
+                ],
+                "money_in_minor": 0,
+                "money_out_minor": 0,
+                "last_payment_at": None,
+            },
+        )
+        if r.counterparty == key and r.counterparty_name and not p["name"]:
+            p["name"] = r.counterparty_name
+        if r.type == "invoice":
+            p["invoices"] += 1
+            p["invoiced_minor"] += r.amount_minor
+            if r.id in waits:
+                paid_in[key].append(waits[r.id])
+            owing = open_minor(r)
+            if not owing:
+                continue
+            age = max(0, (today - r.occurred_at.date()).days)
+            i = next(i for i, (limit, _) in enumerate(AGING_BUCKETS) if not limit or age <= limit)
+            p["aging"][i]["open_minor"] += owing
+            p["aging"][i]["invoices"] += 1
+            p["open_invoices"] += 1
+            p["open_minor"] += owing
+            p["open_over_30_days_minor"] += owing if age > 30 else 0
+            p["oldest_days"] = max(p["oldest_days"] or 0, age)
+        elif r.type not in DOCUMENT_TYPES:
+            if r.direction == "outbound":
+                p["money_out_minor"] += r.amount_minor
+            else:
+                p["money_in_minor"] += r.amount_minor
+                p["last_payment_at"] = max(p["last_payment_at"] or r.occurred_at, r.occurred_at)
+
+    for key, p in out.items():
+        p["name"] = p["name"] or key
+        waited = paid_in[key]
+        p["average_days_to_pay"] = round(sum(waited) / len(waited), 1) if waited else None
+    return out

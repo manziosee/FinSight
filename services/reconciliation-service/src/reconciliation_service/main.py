@@ -23,7 +23,7 @@ from finsight_common.events import (
 from finsight_common.logging import get_logger
 from finsight_common.messaging import KafkaConnection, KafkaEventBus
 from finsight_common.schemas import RecordType
-from reconciliation_service import __version__
+from reconciliation_service import __version__, counterparties_api
 from reconciliation_service.config import get_settings
 from reconciliation_service.ledger_api import build_router
 from reconciliation_service.matching import Candidate, reconcile, score
@@ -121,6 +121,7 @@ app = create_app(
 )
 
 app.include_router(build_router(db))
+app.include_router(counterparties_api.build_router(db))
 
 
 # --- schemas --------------------------------------------------------------

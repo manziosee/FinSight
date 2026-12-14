@@ -16,6 +16,7 @@ from finsight_common.db import Database
 from finsight_common.errors import ConflictError, NotFoundError
 from reconciliation_service.ledger import (
     cash_insights,
+    days_to_pay,
     ledger_filters,
     open_minor,
     status_of,
@@ -166,6 +167,31 @@ async def _latest_run_id(session: AsyncSession, tenant_id: str) -> str | None:
     ).scalar_one_or_none()
 
 
+async def currencies_of(session: AsyncSession, tenant_id: str) -> list[str]:
+    """Every currency in the books, most used first."""
+    return list(
+        (
+            await session.execute(
+                select(StoredRecord.currency)
+                .where(StoredRecord.tenant_id == tenant_id)
+                .group_by(StoredRecord.currency)
+                .order_by(func.count().desc(), StoredRecord.currency)
+            )
+        ).scalars()
+    )
+
+
+async def matched_pairs(session: AsyncSession, tenant_id: str) -> list[tuple[str, list[str]]]:
+    """(payment, its invoices) from the latest run, leaving out rejected matches."""
+    run_id = await _latest_run_id(session, tenant_id)
+    rows = await session.execute(
+        select(Match.payment_id, Match.invoice_ids).where(
+            Match.run_id == run_id, Match.status != "rejected"
+        )
+    )
+    return [(pid, iids or []) for pid, iids in rows.all()]
+
+
 def build_router(db: Database) -> APIRouter:
     router = APIRouter()
 
@@ -248,16 +274,7 @@ def build_router(db: Database) -> APIRouter:
         today = dt.datetime.now(dt.UTC).date()
         tenant = StoredRecord.tenant_id == principal.tenant_id
         async with db.session() as session:
-            currencies = list(
-                (
-                    await session.execute(
-                        select(StoredRecord.currency)
-                        .where(tenant)
-                        .group_by(StoredRecord.currency)
-                        .order_by(func.count().desc(), StoredRecord.currency)
-                    )
-                ).scalars()
-            )
+            currencies = await currencies_of(session, principal.tenant_id)
             chosen = currency.upper() if currency else (currencies[0] if currencies else None)
             if chosen is None:
                 return CashInsights(currencies=[], currency=None, as_of=today)
@@ -278,21 +295,8 @@ def build_router(db: Database) -> APIRouter:
                     ).where(tenant, StoredRecord.currency == chosen)
                 )
             ).all()
-            run_id = await _latest_run_id(session, principal.tenant_id)
-            pairs = (
-                await session.execute(
-                    select(Match.payment_id, Match.invoice_ids).where(
-                        Match.run_id == run_id, Match.status != "rejected"
-                    )
-                )
-            ).all()
-        when = {r.id: r.occurred_at for r in rows}
-        waits = [
-            max(0.0, (when[pid] - when[iid]).total_seconds() / 86400)
-            for pid, iids in pairs
-            for iid in iids or []
-            if pid in when and iid in when
-        ]
+            pairs = await matched_pairs(session, principal.tenant_id)
+        waits = list(days_to_pay({r.id: r.occurred_at for r in rows}, pairs).values())
         return CashInsights(
             currencies=currencies,
             currency=chosen,

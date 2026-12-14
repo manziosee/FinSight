@@ -367,6 +367,175 @@
         }
       }
     },
+    "/v1/counterparties": {
+      "get": {
+        "tags": [
+          "counterparties"
+        ],
+        "summary": "List Counterparties",
+        "description": "Everyone you trade with in one currency, the largest amount owed first.",
+        "operationId": "list_counterparties_v1_counterparties_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Part of a name",
+              "title": "Q"
+            },
+            "description": "Part of a name"
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 3
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "owing",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Only those who owe you money",
+              "default": false,
+              "title": "Owing"
+            },
+            "description": "Only those who owe you money"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CounterpartyPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/counterparties/statement": {
+      "get": {
+        "tags": [
+          "counterparties"
+        ],
+        "summary": "Statement",
+        "description": "Every invoice for one customer, what was paid on it, and what is still owed.",
+        "operationId": "statement_v1_counterparties_statement_get",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "title": "Key"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 3
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Currency"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Statement"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/reconciliation/run": {
       "post": {
         "tags": [
@@ -779,6 +948,185 @@
           "as_of"
         ],
         "title": "CashInsights"
+      },
+      "Counterparty": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key",
+            "description": "Identifies the counterparty; pass it to the statement."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "invoices": {
+            "type": "integer",
+            "title": "Invoices"
+          },
+          "invoiced_minor": {
+            "type": "integer",
+            "title": "Invoiced Minor"
+          },
+          "open_invoices": {
+            "type": "integer",
+            "title": "Open Invoices"
+          },
+          "open_minor": {
+            "type": "integer",
+            "title": "Open Minor",
+            "description": "Still owed to you."
+          },
+          "open_over_30_days_minor": {
+            "type": "integer",
+            "title": "Open Over 30 Days Minor"
+          },
+          "oldest_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest Days",
+            "description": "Age of the oldest unpaid invoice."
+          },
+          "aging": {
+            "items": {
+              "$ref": "#/components/schemas/AgingBucket"
+            },
+            "type": "array",
+            "title": "Aging"
+          },
+          "average_days_to_pay": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Days To Pay"
+          },
+          "money_in_minor": {
+            "type": "integer",
+            "title": "Money In Minor"
+          },
+          "money_out_minor": {
+            "type": "integer",
+            "title": "Money Out Minor"
+          },
+          "last_payment_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Payment At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "invoices",
+          "invoiced_minor",
+          "open_invoices",
+          "open_minor",
+          "open_over_30_days_minor",
+          "oldest_days",
+          "aging",
+          "average_days_to_pay",
+          "money_in_minor",
+          "money_out_minor",
+          "last_payment_at"
+        ],
+        "title": "Counterparty"
+      },
+      "CounterpartyPage": {
+        "properties": {
+          "currencies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Currencies"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "title": "As Of"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Counterparty"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "default": 0
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "owing": {
+            "type": "integer",
+            "title": "Owing",
+            "description": "How many owe you money, before any filter.",
+            "default": 0
+          },
+          "open_minor": {
+            "type": "integer",
+            "title": "Open Minor",
+            "default": 0
+          },
+          "open_over_30_days_minor": {
+            "type": "integer",
+            "title": "Open Over 30 Days Minor",
+            "default": 0
+          },
+          "unnamed_open_minor": {
+            "type": "integer",
+            "title": "Unnamed Open Minor",
+            "description": "Owed on invoices that don't say who the customer is.",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "currencies",
+          "currency",
+          "as_of",
+          "limit",
+          "offset"
+        ],
+        "title": "CounterpartyPage"
       },
       "Debtor": {
         "properties": {
@@ -1462,6 +1810,171 @@
           "at"
         ],
         "title": "Settlement"
+      },
+      "Statement": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "title": "As Of"
+          },
+          "counterparty": {
+            "$ref": "#/components/schemas/Counterparty"
+          },
+          "invoices": {
+            "items": {
+              "$ref": "#/components/schemas/StatementLine"
+            },
+            "type": "array",
+            "title": "Invoices",
+            "description": "Oldest first."
+          },
+          "payments": {
+            "items": {
+              "$ref": "#/components/schemas/StatementPayment"
+            },
+            "type": "array",
+            "title": "Payments",
+            "description": "Received from them, newest first."
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "as_of",
+          "counterparty",
+          "invoices",
+          "payments"
+        ],
+        "title": "Statement"
+      },
+      "StatementLine": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Occurred At"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          },
+          "paid_minor": {
+            "type": "integer",
+            "title": "Paid Minor"
+          },
+          "open_minor": {
+            "type": "integer",
+            "title": "Open Minor"
+          },
+          "age_days": {
+            "type": "integer",
+            "title": "Age Days"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "partially_paid",
+              "paid",
+              "matched",
+              "unmatched",
+              "recorded"
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "occurred_at",
+          "reference",
+          "description",
+          "amount_minor",
+          "paid_minor",
+          "open_minor",
+          "age_days",
+          "status"
+        ],
+        "title": "StatementLine"
+      },
+      "StatementPayment": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Occurred At"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "occurred_at",
+          "reference",
+          "description",
+          "amount_minor"
+        ],
+        "title": "StatementPayment"
       },
       "UnmatchedOut": {
         "properties": {

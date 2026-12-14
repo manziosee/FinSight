@@ -1,6 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { Upload, GitMerge, CheckCheck, ArrowUpRight } from "lucide-react";
 import { PublicHeader, PublicFooter } from "@/components/finsight/public-shell";
+import { WorkspaceLink } from "@/components/finsight/workspace-link";
 import { Button } from "@/components/ui/button";
 import { pageHead } from "@/components/finsight/page-kit";
 export const Route = createFileRoute("/how-it-works")({
@@ -55,10 +56,10 @@ function How() {
                         automatically and matched when you run a reconciliation.
                     </p>
                     <Button asChild>
-                        <Link to="/app">
+                        <WorkspaceLink to="/app">
                             Explore FinSight
                             <ArrowUpRight />
-                        </Link>
+                        </WorkspaceLink>
                     </Button>
                 </div>
             </main>

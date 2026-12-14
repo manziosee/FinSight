@@ -1,6 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 import { PublicHeader, PublicFooter } from "@/components/finsight/public-shell";
+import { WorkspaceLink } from "@/components/finsight/workspace-link";
 import { productFeatures } from "@/components/finsight/public-content";
 import { Button } from "@/components/ui/button";
 import { pageHead } from "@/components/finsight/page-kit";
@@ -32,10 +33,10 @@ function Features() {
                                 {f.text}
                             </p>
                             <Button asChild variant="link" className="mt-4 p-0">
-                                <Link to={f.to}>
+                                <WorkspaceLink to={f.to}>
                                     Explore
                                     <ArrowUpRight />
-                                </Link>
+                                </WorkspaceLink>
                             </Button>
                         </article>
                     ))}

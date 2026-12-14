@@ -55,7 +55,7 @@ export function UserAvatar({ className }: { className?: string | undefined }) {
     return (
         <AvatarCircle
             option={avatarById(avatar)}
-            initials={initialsOf(user?.displayName ?? "Guest")}
+            initials={initialsOf(user?.displayName ?? "Demo user")}
             className={className}
         />
     );
@@ -70,7 +70,7 @@ export function AvatarPicker({
 }) {
     const { user } = useSession();
     const { avatar, setAvatar } = useWorkspace();
-    const initials = initialsOf(user?.displayName ?? "Guest");
+    const initials = initialsOf(user?.displayName ?? "Demo user");
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-md">
@@ -136,10 +136,10 @@ export function UserMenu({
                         <UserAvatar className="size-10" />
                         <span className="min-w-0">
                             <span className="block truncate text-sm font-semibold">
-                                {user?.displayName ?? "Guest"}
+                                {user?.displayName ?? "Demo user"}
                             </span>
                             <span className="block truncate text-xs text-muted-foreground">
-                                {user?.title ?? "Exploring sample data"}
+                                {user?.title ?? "Example workspace"}
                             </span>
                         </span>
                     </DropdownMenuLabel>
@@ -159,22 +159,21 @@ export function UserMenu({
                         Choose avatar
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    {isLive ? (
-                        <DropdownMenuItem
-                            onSelect={onSignOut}
-                            className="text-danger focus:text-danger"
-                        >
-                            <LogOut />
-                            Sign out
-                        </DropdownMenuItem>
-                    ) : (
+                    {!isLive && (
                         <DropdownMenuItem asChild>
                             <Link to="/login">
                                 <LogIn />
-                                Sign in
+                                Sign in to my account
                             </Link>
                         </DropdownMenuItem>
                     )}
+                    <DropdownMenuItem
+                        onSelect={onSignOut}
+                        className="text-danger focus:text-danger"
+                    >
+                        <LogOut />
+                        Sign out
+                    </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
             <AvatarPicker open={pickerOpen} onOpenChange={setPickerOpen} />
