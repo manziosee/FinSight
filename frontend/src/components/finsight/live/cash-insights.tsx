@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorLine } from "@/components/finsight/page-kit";
 import { api, type CashInsights as Insights } from "@/lib/api";
 import { formatAmount, fromApiMinor } from "@/lib/money";
-import { minorText, pct } from "./common";
+import { AGE_LABEL, minorText, pct } from "./common";
 
 // Checked for colour-blind separation and contrast on both the light and dark card.
 const SERIES = [
@@ -15,12 +15,6 @@ const SERIES = [
     { key: "received", label: "Received", color: "#0092a3" },
     { key: "spent", label: "Spent", color: "#d9741a" },
 ] as const;
-const AGE_LABEL: Record<string, string> = {
-    "0-30": "Up to 30 days",
-    "31-60": "31 to 60 days",
-    "61-90": "61 to 90 days",
-    "90+": "Over 90 days",
-};
 
 const compact = (n: number) => Intl.NumberFormat("en", { notation: "compact" }).format(n);
 const monthName = (m: string, style: "short" | "long") =>
@@ -262,8 +256,8 @@ function TopDebtors({ data, currency }: { data: Insights; currency: string }) {
             <div className="flex items-center justify-between">
                 <h3 className="text-sm font-medium">Who owes you most</h3>
                 <Button asChild variant="link" size="sm" className="h-auto p-0">
-                    <Link to="/app/transactions">
-                        See invoices
+                    <Link to="/app/counterparties">
+                        See everyone
                         <ArrowUpRight />
                     </Link>
                 </Button>

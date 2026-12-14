@@ -25,6 +25,13 @@ export function minorText(minor: number, currency?: string | null): string {
     return new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(amount);
 }
 
+export const AGE_LABEL: Record<string, string> = {
+    "0-30": "Up to 30 days",
+    "31-60": "31 to 60 days",
+    "61-90": "61 to 90 days",
+    "90+": "Over 90 days",
+};
+
 export const pct = (value: number) => `${Math.round(value * 100)}%`;
 export const shortId = (id: string) => (id.length > 14 ? `${id.slice(0, 8)}…${id.slice(-4)}` : id);
 

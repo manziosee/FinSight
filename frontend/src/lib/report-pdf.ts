@@ -7,7 +7,7 @@ const width = 841.89,
     height = 595.28,
     margin = 36;
 
-function reportColor(role: string) {
+export function reportColor(role: string) {
     const value = getComputedStyle(document.documentElement)
         .getPropertyValue(`--report-${role}`)
         .trim()
@@ -21,7 +21,7 @@ function reportColor(role: string) {
         parseInt(hex.slice(4, 6), 16) / 255,
     );
 }
-function wrap(text: string, font: PDFFont, size: number, maxWidth: number) {
+export function wrap(text: string, font: PDFFont, size: number, maxWidth: number) {
     const lines: string[] = [];
     let line = "";
     for (const char of text.replace(/[\r\n\t]/g, " ")) {
@@ -34,7 +34,7 @@ function wrap(text: string, font: PDFFont, size: number, maxWidth: number) {
     if (line || !lines.length) lines.push(line.trimEnd());
     return lines;
 }
-async function logoBytes() {
+export async function logoBytes() {
     const image = new Image();
     image.src = "/favicon.svg";
     await image.decode();

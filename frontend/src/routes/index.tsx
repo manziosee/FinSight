@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpRight, ArrowRight, Check, GitMerge, ShieldCheck, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PublicHeader, PublicFooter } from "@/components/finsight/public-shell";
+import { WorkspaceLink } from "@/components/finsight/workspace-link";
 import { productFeatures, faqs } from "@/components/finsight/public-content";
 import { StatusBadge } from "@/components/finsight/status";
 import {
@@ -66,10 +67,10 @@ function Landing() {
                         </p>
                         <div className="mt-8 flex flex-wrap gap-3">
                             <Button asChild size="lg">
-                                <Link to="/app">
+                                <WorkspaceLink to="/app">
                                     Explore FinSight
                                     <ArrowUpRight />
-                                </Link>
+                                </WorkspaceLink>
                             </Button>
                             <Button asChild variant="outline" size="lg" className="text-foreground">
                                 <Link to="/how-it-works">
@@ -79,7 +80,7 @@ function Landing() {
                             </Button>
                         </div>
                         <p className="mt-5 text-xs text-ink-foreground/75">
-                            Sign in for your live workspace · or explore with sample data
+                            Sign in to your workspace · or look around with the demo account
                         </p>
                     </div>
                 </section>
@@ -124,10 +125,10 @@ function Landing() {
                                     {f.text}
                                 </p>
                                 <Button asChild variant="link" className="mt-3 h-auto p-0">
-                                    <Link to={f.to}>
+                                    <WorkspaceLink to={f.to}>
                                         Explore
                                         <ArrowUpRight />
-                                    </Link>
+                                    </WorkspaceLink>
                                 </Button>
                             </article>
                         ))}
@@ -147,10 +148,10 @@ function Landing() {
                                 the explanation before accepting a match.
                             </p>
                             <Button asChild className="mt-6">
-                                <Link to="/app/reconciliation">
+                                <WorkspaceLink to="/app/reconciliation">
                                     Review a sample match
                                     <ArrowUpRight />
-                                </Link>
+                                </WorkspaceLink>
                             </Button>
                         </div>
                         <div className="overflow-hidden rounded-lg border bg-card">
@@ -213,10 +214,10 @@ function Landing() {
                             sources. Every sample-data answer includes the records behind it.
                         </p>
                         <Button asChild variant="link" className="mt-4 p-0">
-                            <Link to="/app/ask">
+                            <WorkspaceLink to="/app/ask">
                                 Ask FinSight
                                 <ArrowUpRight />
-                            </Link>
+                            </WorkspaceLink>
                         </Button>
                     </div>
                 </section>
@@ -250,10 +251,10 @@ function Landing() {
                             </p>
                         </div>
                         <Button asChild size="lg">
-                            <Link to="/app">
+                            <WorkspaceLink to="/app">
                                 Explore FinSight
                                 <ArrowUpRight />
-                            </Link>
+                            </WorkspaceLink>
                         </Button>
                     </div>
                 </section>

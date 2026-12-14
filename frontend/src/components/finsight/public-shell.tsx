@@ -4,6 +4,7 @@ import { Menu, X, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "./status";
 import { useSession } from "./session";
+import { WorkspaceLink, type WorkspacePath } from "./workspace-link";
 const links = [
     { to: "/how-it-works", label: "How it works" },
     { to: "/features", label: "Features" },
@@ -11,7 +12,8 @@ const links = [
 ] as const;
 export function PublicHeader() {
     const [open, setOpen] = useState(false);
-    const { user } = useSession();
+    const { user, isDemo } = useSession();
+    const signedIn = !!user || isDemo;
     return (
         <header className="sticky top-4 z-30 mx-auto mb-4 mt-4 w-[calc(100%-2rem)] max-w-6xl rounded-lg border bg-background/95 shadow-sm backdrop-blur">
             <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
@@ -37,12 +39,14 @@ export function PublicHeader() {
                     </Link>
                 </nav>
                 <div className="flex items-center gap-1">
-                    <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
-                        <Link to="/login">{user ? user.name.split(" ")[0] : "Log in"}</Link>
-                    </Button>
+                    {!user && (
+                        <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
+                            <Link to="/login">{isDemo ? "Use my account" : "Log in"}</Link>
+                        </Button>
+                    )}
                     <Button asChild size="sm">
-                        <Link to={user ? "/app" : "/register"}>
-                            {user ? "Dashboard" : "Get started"}
+                        <Link to={signedIn ? "/app" : "/register"}>
+                            {signedIn ? "Dashboard" : "Get started"}
                             <ArrowUpRight />
                         </Link>
                     </Button>
@@ -75,6 +79,8 @@ export function PublicHeader() {
         </header>
     );
 }
+const isWorkspace = (to: string): to is WorkspacePath => /^\/app(\/|$)/.test(to);
+
 export function PublicFooter() {
     const groups = [
         {
@@ -126,9 +132,15 @@ export function PublicFooter() {
                             <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
                                 {g.links.map((l) => (
                                     <li key={l.label}>
-                                        <Link to={l.to} className="hover:text-primary">
-                                            {l.label}
-                                        </Link>
+                                        {isWorkspace(l.to) ? (
+                                            <WorkspaceLink to={l.to} className="hover:text-primary">
+                                                {l.label}
+                                            </WorkspaceLink>
+                                        ) : (
+                                            <Link to={l.to} className="hover:text-primary">
+                                                {l.label}
+                                            </Link>
+                                        )}
                                     </li>
                                 ))}
                             </ul>
@@ -139,7 +151,7 @@ export function PublicFooter() {
                     <p>© 2026 FinSight. All rights reserved.</p>
                     <p className="flex items-center gap-2">
                         <span className="size-1.5 rounded-full bg-success" />
-                        Connected to the FinSight API · sample workspace for visitors
+                        Connected to the FinSight API · demo account for visitors
                     </p>
                 </div>
             </div>

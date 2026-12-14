@@ -1,5 +1,5 @@
 # ruff: noqa: S310 - BASE is set by smoke-test.sh, never by outside input
-"""Smoke test: ledger search, insights, and a maker-checker approval through the gateway.
+"""Smoke test: the ledger, customer statements, and a maker-checker approval via the gateway.
 
 Reads BASE and TOKEN (an admin's) from the environment; run by smoke-test.sh.
 """
@@ -38,6 +38,13 @@ print(f"  ok - ledger search found {page['total']} Kigali Foods records")
 insights = ok(call("GET", "/v1/transactions/insights", ADMIN))
 assert insights["invoiced_minor"] > 0 and insights["money_out_minor"] > 0, insights
 print("  ok - cash insights")
+owed = ok(call("GET", "/v1/counterparties?q=kigali%20foods", ADMIN))
+customer = owed["items"][0]
+find = urllib.parse.urlencode({"key": customer["key"], "currency": owed["currency"]})
+statement = ok(call("GET", f"/v1/counterparties/statement?{find}", ADMIN))
+assert any(i["reference"] == "INV-440" for i in statement["invoices"]), statement
+assert sum(i["open_minor"] for i in statement["invoices"]) == customer["open_minor"], statement
+print(f"  ok - customer directory and the statement for {customer['name']}")
 
 # A match that a person rejects reopens its invoice, which can then be marked as paid.
 run = ok(call("POST", "/v1/reconciliation/run", ADMIN, {"scope": "payment_invoice"}))

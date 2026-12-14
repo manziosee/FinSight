@@ -1,5 +1,5 @@
-import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
-import { useCallback, useEffect, useState } from "react";
+import { createFileRoute, Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
     LayoutDashboard,
@@ -70,6 +70,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { UserAvatar, UserMenu } from "@/components/finsight/user-menu";
 import { PeriodPicker } from "@/components/finsight/period-picker";
 import { DailyBrief, useAutoBrief } from "@/components/finsight/daily-brief";
+import { loginSearch } from "@/lib/demo-access";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/app")({
@@ -107,7 +108,33 @@ const nav = [
     { to: "/app/settings", label: "Settings", Icon: Settings },
 ] as const;
 
+/** The workspace needs a sign-in, with a real account or the demo one. */
 function AppLayout() {
+    const { isLive, isDemo, isReady } = useSession();
+    const navigate = useNavigate();
+    const path = useLocation({ select: (l) => l.pathname.replace(/\/$/, "") });
+    const wasSignedIn = useRef(false);
+    const allowed = isLive || isDemo;
+    useEffect(() => {
+        if (allowed) {
+            wasSignedIn.current = true;
+        } else if (isReady && path.startsWith("/app")) {
+            // (already on the way to the sign-in page otherwise)
+            // Someone whose session ran out wants their own account back, not the demo.
+            const search = loginSearch({ next: path, demo: !wasSignedIn.current });
+            void navigate({ to: "/login", search, replace: true });
+        }
+    }, [allowed, isReady, navigate, path]);
+    if (!allowed)
+        return (
+            <p
+                role="status"
+                className="flex min-h-screen items-center justify-center gap-2 text-sm text-muted-foreground"
+            >
+                <Loader2 className="size-4 animate-spin" />
+                Opening FinSight…
+            </p>
+        );
     return (
         <WorkspaceProvider>
             <WorkspaceLayout />
@@ -353,7 +380,7 @@ function WorkspaceLayout() {
                             {!collapsed && (
                                 <div className="min-w-0 flex-1 text-xs">
                                     <p className="truncate text-sm font-medium">
-                                        {user?.displayName ?? "Guest"}
+                                        {user?.displayName ?? "Demo user"}
                                     </p>
                                     <p className="truncate text-muted-foreground">
                                         {isLive ? orgName : "Sample data"}
@@ -478,7 +505,7 @@ function WorkspaceLayout() {
                     {mode === "sample" && (
                         <p className="flex flex-wrap items-center gap-2 border-b bg-primary/5 px-4 py-2 text-xs text-muted-foreground">
                             <SourceBadge live={false} />
-                            You're exploring sample data.
+                            You're using the demo account.
                             <Link to="/login" className="font-medium text-primary hover:underline">
                                 Sign in
                             </Link>
@@ -486,14 +513,7 @@ function WorkspaceLayout() {
                         </p>
                     )}
                     <main className="animate-in fade-in-0 flex-1 p-4 duration-300 md:p-6">
-                        {mode === "loading" ? (
-                            <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                                <Loader2 className="size-4 animate-spin" />
-                                Checking your session…
-                            </p>
-                        ) : (
-                            <Outlet />
-                        )}
+                        <Outlet />
                     </main>
                 </div>
 
@@ -585,7 +605,9 @@ function WorkspaceLayout() {
                         <AlertDialogHeader>
                             <AlertDialogTitle>Sign out of FinSight?</AlertDialogTitle>
                             <AlertDialogDescription>
-                                This ends your session on this device. Your data stays in FinSight.
+                                {isLive
+                                    ? "This ends your session on this device. Your data stays in FinSight."
+                                    : "This closes the demo. Anything you changed in it is discarded."}
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>

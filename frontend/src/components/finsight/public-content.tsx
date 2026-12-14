@@ -15,7 +15,7 @@ export const productFeatures = [
     {
         Icon: Users,
         title: "Know your counterparties",
-        text: "See customer and vendor activity across sources, with totals separated by currency.",
+        text: "See who owes you and how long they take to pay, then send them a statement.",
         to: "/app/counterparties",
     },
     {
@@ -40,7 +40,7 @@ export const productFeatures = [
 export const faqs = [
     {
         q: "Is FinSight connected to real data?",
-        a: "Yes. Signed-in users work with their tenant's live data through the FinSight API: uploads, reconciliation, the review queue, AI answers, the audit trail and more. Visitors who aren't signed in can explore a clearly labelled sample workspace.",
+        a: "Yes. Signed-in users work with their tenant's live data through the FinSight API: uploads, reconciliation, the review queue, AI answers, the audit trail and more. Visitors can look around with the demo account, which opens a clearly labelled example workspace. Its sign-in details are filled in for you.",
     },
     {
         q: "How do I sign in?",

@@ -1,11 +1,12 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Eye, EyeOff, ArrowRight, CheckCircle2, KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PublicHeader, PublicFooter } from "./public-shell";
 import { useSession } from "./session";
 import { ApiError } from "@/lib/api";
+import { DEMO_ACCOUNT, isDemoAccount } from "@/lib/demo-access";
 
 const benefits = [
     "Financial records in one place",
@@ -16,7 +17,15 @@ const benefits = [
 /** Sign in with a FinSight API client (OAuth2 client credentials). The secret goes to this
  * app's server, which exchanges it with the gateway and keeps only an httpOnly session
  * cookie — the browser never stores a token. */
-export function AccountForm({ register = false }: { register?: boolean }) {
+export function AccountForm({
+    register = false,
+    demo = false,
+    next,
+}: {
+    register?: boolean;
+    demo?: boolean;
+    next?: string | undefined;
+}) {
     return (
         <>
             <PublicHeader />
@@ -24,12 +33,18 @@ export function AccountForm({ register = false }: { register?: boolean }) {
                 <section className="py-6">
                     <p className="text-sm text-primary">FinSight workspace</p>
                     <h1 className="mt-4 text-4xl font-semibold">
-                        {register ? "Get access to FinSight" : "Welcome back"}
+                        {register
+                            ? "Get access to FinSight"
+                            : demo
+                              ? "Try FinSight"
+                              : "Welcome back"}
                     </h1>
                     <p className="mt-5 max-w-md text-sm leading-relaxed text-muted-foreground">
                         {register
                             ? "Workspaces are opened for a tenant by a FinSight administrator, who issues an API client (ID and secret) with the right scopes. Self-service sign-up isn't available yet."
-                            : "Sign in with your organisation's FinSight API client. Your secret is exchanged on our server for a short-lived session; it is never stored in the browser."}
+                            : demo
+                              ? "We've filled in a demo account for you. Press Sign in to look around an example workspace."
+                              : "Sign in with your organisation's FinSight API client. Your secret is exchanged on our server for a short-lived session; it is never stored in the browser."}
                     </p>
                     <div className="mt-8 space-y-4 text-sm">
                         {benefits.map((t) => (
@@ -40,29 +55,39 @@ export function AccountForm({ register = false }: { register?: boolean }) {
                         ))}
                     </div>
                 </section>
-                {register ? <AccessCard /> : <LoginCard />}
+                {register ? (
+                    <AccessCard />
+                ) : (
+                    <LoginCard key={String(demo)} demo={demo} next={next ?? "/app"} />
+                )}
             </main>
             <PublicFooter />
         </>
     );
 }
 
-function LoginCard() {
-    const { login } = useSession();
+function LoginCard({ demo, next }: { demo: boolean; next: string }) {
+    const { login, isLive } = useSession();
     const navigate = useNavigate();
-    const [clientId, setClientId] = useState("");
-    const [secret, setSecret] = useState("");
+    const [clientId, setClientId] = useState<string>(demo ? DEMO_ACCOUNT.clientId : "");
+    const [secret, setSecret] = useState<string>(demo ? DEMO_ACCOUNT.secret : "");
     const [show, setShow] = useState(false);
+    const usingDemo = isDemoAccount(clientId, secret);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
+
+    // Already signed in, or just now: carry on to the page they were after.
+    useEffect(() => {
+        if (isLive) void navigate({ to: next, replace: true });
+    }, [isLive, navigate, next]);
 
     async function submit() {
         setError("");
         setBusy(true);
         try {
             await login(clientId.trim(), secret);
-            setSecret("");
-            await navigate({ to: "/app" });
+            if (usingDemo) await navigate({ to: next });
+            else setSecret("");
         } catch (e) {
             setError(
                 e instanceof ApiError ? (e.detail ?? e.title) : "Sign-in failed. Please try again.",
@@ -92,7 +117,7 @@ function LoginCard() {
                     value={clientId}
                     onChange={(e) => setClientId(e.target.value)}
                     autoComplete="username"
-                    placeholder="demo-client"
+                    placeholder="Your client ID"
                 />
             </label>
             <label className="block text-sm">
@@ -118,6 +143,12 @@ function LoginCard() {
                     </Button>
                 </div>
             </label>
+            {usingDemo && (
+                <p className="rounded-md bg-primary/5 p-3 text-sm text-muted-foreground">
+                    This is the demo account. Everything in it is example data, and nothing you
+                    change is saved.
+                </p>
+            )}
             {error && (
                 <p role="alert" className="text-sm text-danger">
                     {error}
@@ -134,7 +165,9 @@ function LoginCard() {
                 </Link>
             </p>
             <Button asChild variant="ghost" className="w-full">
-                <Link to="/app">Explore with sample data</Link>
+                <Link to="/login" search={{ ...(demo ? {} : { demo: true }), next }} replace>
+                    {demo ? "Use my own account" : "Fill in the demo account"}
+                </Link>
             </Button>
         </form>
     );
@@ -162,7 +195,9 @@ function AccessCard() {
                 </Link>
             </Button>
             <Button asChild variant="ghost" className="w-full">
-                <Link to="/app">Explore with sample data</Link>
+                <Link to="/login" search={{ demo: true }}>
+                    Try the demo account
+                </Link>
             </Button>
         </section>
     );

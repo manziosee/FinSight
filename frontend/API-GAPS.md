@@ -20,13 +20,13 @@ end). The gaps are features the backend doesn't have yet.
 
 ## Priority 2 — review workflow and audit trail
 
-| Gap                    | Needed for                                        | Endpoint(s) to add                                                                                                      | Meanwhile                                                        |
-| ---------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Sending reminders      | Emailing an approved reminder                     | An email provider behind `send_payment_reminder`                                                                        | The approved message opens in the person's own email app         |
-| More review decisions  | "Mark as fee", "Write off", split across invoices | `decision: fee \| write_off \| split` on `POST /v1/reconciliation/matches/{id}/review` (write-off routed to approvals)  | Buttons are shown disabled with a tooltip                        |
-| API key management     | Developers page                                   | `GET /v1/api-keys`, `DELETE /v1/api-keys/{id}`, rotate                                                                  | Keys can be created (shown once) but not listed or revoked       |
-| Counterparty directory | Counterparties page                               | `GET /v1/counterparties` (balances, payment behaviour), merge/split                                                     | Entity lookup by ID and path finder over the graph               |
-| Stored anomalies       | Anomaly triage                                    | Detect on ingest (event-driven), `GET /v1/anomalies`, `PATCH /v1/anomalies/{id}` (investigating / resolved / dismissed) | On-demand scan of open invoices or a CSV; findings aren't stored |
+| Gap                      | Needed for                                        | Endpoint(s) to add                                                                                                      | Meanwhile                                                        |
+| ------------------------ | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Sending reminders        | Emailing an approved reminder                     | An email provider behind `send_payment_reminder`                                                                        | The approved message opens in the person's own email app         |
+| More review decisions    | "Mark as fee", "Write off", split across invoices | `decision: fee \| write_off \| split` on `POST /v1/reconciliation/matches/{id}/review` (write-off routed to approvals)  | Buttons are shown disabled with a tooltip                        |
+| API key management       | Developers page                                   | `GET /v1/api-keys`, `DELETE /v1/api-keys/{id}`, rotate                                                                  | Keys can be created (shown once) but not listed or revoked       |
+| Counterparty merge/split | Counterparties page                               | Join two spellings of one customer, or separate them                                                                    | Matched payments already follow their invoice's customer         |
+| Stored anomalies         | Anomaly triage                                    | Detect on ingest (event-driven), `GET /v1/anomalies`, `PATCH /v1/anomalies/{id}` (investigating / resolved / dismissed) | On-demand scan of open invoices or a CSV; findings aren't stored |
 
 ## Priority 3 — insight and platform
 
@@ -51,6 +51,7 @@ end). The gaps are features the backend doesn't have yet.
 | `POST /v1/transactions/explain`, `POST /v1/financial/ask`                                                                                          | Reconciliation ("Explain with AI"), Ask FinSight                         |
 | `GET /v1/transactions`, `GET /v1/transactions/{id}`, `POST /v1/transactions/understand`                                                            | Transactions                                                             |
 | `GET /v1/transactions/insights`                                                                                                                    | Home (cash insights)                                                     |
+| `GET /v1/counterparties`, `GET /v1/counterparties/statement`                                                                                       | Counterparties (directory, statements)                                   |
 | `GET /v1/graph/entities/{id}`, `GET /v1/graph/paths`                                                                                               | Counterparties                                                           |
 | `POST /v1/anomalies/detect`                                                                                                                        | Anomalies                                                                |
 | `POST /v1/forecast`                                                                                                                                | Forecast                                                                 |

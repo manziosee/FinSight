@@ -103,7 +103,68 @@ const request = (over: object) => ({
     can_cancel: false,
     ...over,
 });
+const kigali = {
+    key: "kigalifoods",
+    name: "Kigali Foods",
+    invoices: 2,
+    invoiced_minor: 200_000_000,
+    open_invoices: 1,
+    open_minor: 120_000_000,
+    open_over_30_days_minor: 120_000_000,
+    oldest_days: 41,
+    aging: [
+        { bucket: "0-30", open_minor: 0, invoices: 0 },
+        { bucket: "31-60", open_minor: 120_000_000, invoices: 1 },
+    ],
+    average_days_to_pay: 9.2,
+    money_in_minor: 80_000_000,
+    money_out_minor: 0,
+    last_payment_at: "2026-12-04T00:00:00Z",
+};
+const invoiceLine = {
+    id: "rec_1",
+    occurred_at: "2026-11-03T00:00:00Z",
+    reference: "INV-440",
+    description: null,
+    amount_minor: 120_000_000,
+    paid_minor: 0,
+    open_minor: 120_000_000,
+    age_days: 41,
+    status: "open",
+};
 const routes: [RegExp, unknown][] = [
+    [
+        /\/counterparties\/statement/,
+        {
+            currency: "RWF",
+            as_of: "2026-12-14",
+            counterparty: kigali,
+            invoices: [
+                invoiceLine,
+                {
+                    ...invoiceLine,
+                    id: "rec_2",
+                    reference: "INV-401",
+                    open_minor: 0,
+                    status: "paid",
+                },
+            ],
+            payments: [],
+        },
+    ],
+    [
+        /\/counterparties\?/,
+        {
+            currencies: ["RWF"],
+            currency: "RWF",
+            items: [kigali],
+            total: 1,
+            owing: 1,
+            open_minor: 120_000_000,
+            open_over_30_days_minor: 120_000_000,
+            unnamed_open_minor: 5_000_000,
+        },
+    ],
     [
         /\/api\/session$/,
         {
@@ -289,7 +350,7 @@ describe("live pages render API data", () => {
         ["sources", LiveSources, /Upload financial data/],
         ["reconciliation", LiveReconciliation, /Amount and reference agree/],
         ["transactions", LiveTransactions, /INV-440/],
-        ["counterparties", LiveCounterparties, /How are two entities connected/],
+        ["counterparties", LiveCounterparties, /Kigali Foods/],
         ["ask", LiveAsk, /Ask about your money/],
         ["anomalies", LiveAnomalies, /Scan open invoices \(1\)/],
         ["forecast", LiveForecast, /risk: low/],
@@ -323,6 +384,21 @@ describe("live pages render API data", () => {
             params: { target_id: "rec_1", note: "cash, receipt 118" },
             dry_run: false,
         });
+    });
+
+    it("opens a customer's statement with what they still owe", async () => {
+        renderLive(LiveCounterparties);
+        expect(await screen.findByText(/Another RWF 50,000 is owed/)).toBeTruthy();
+        fireEvent.click(await screen.findByRole("button", { name: "Kigali Foods" }));
+        expect(await screen.findByText("INV-440")).toBeTruthy();
+        expect(screen.queryByText("INV-401")).toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: "Show 1 paid too" }));
+        expect(screen.getByText("INV-401")).toBeTruthy();
+        const email = screen.getByRole("link", { name: "Write email" }).getAttribute("href") ?? "";
+        expect(decodeURIComponent(email)).toContain("- INV-440, 3 Nov 2026: RWF 1,200,000");
+        expect(calls().some((u) => u.endsWith("statement?key=kigalifoods&currency=RWF"))).toBe(
+            true,
+        );
     });
 
     it("searches the ledger on the server", async () => {

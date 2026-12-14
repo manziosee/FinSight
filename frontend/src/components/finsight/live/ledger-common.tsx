@@ -45,7 +45,7 @@ export function useRefreshBooks() {
     const queryClient = useQueryClient();
     return () =>
         Promise.all(
-            ["ledger", "insights", "summary", "action-requests"].map((key) =>
+            ["ledger", "insights", "counterparties", "summary", "action-requests"].map((key) =>
                 queryClient.invalidateQueries({ queryKey: [key] }),
             ),
         );
