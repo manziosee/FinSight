@@ -72,7 +72,9 @@ function useSessionState() {
     }
     async function logout() {
         changeDemo(false);
-        if (!live) return setCurrency("RWF");
+        // Read now rather than from this render: callers may hold an older copy of logout.
+        const current = queryClient.getQueryData<Session>(["session"]);
+        if (!current?.authenticated) return setCurrency("RWF");
         try {
             await api.session.logout();
         } finally {

@@ -271,8 +271,8 @@ function TeamManager() {
                             Remove {removing ? displayName(removing.client_id) : ""}?
                         </AlertDialogTitle>
                         <AlertDialogDescription>
-                            They lose access to this workspace. Sessions they already have end
-                            within 15 minutes. To pause access instead, choose Suspend.
+                            They lose access to this workspace. They are signed out straight away.
+                            To pause access instead, choose Suspend.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

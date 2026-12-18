@@ -1,7 +1,14 @@
 import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { toast } from "sonner";
+import { api } from "@/lib/api";
 import {
     Bell,
     ChevronDown,
+    Loader2,
+    LogOut,
+    LockKeyhole,
     Palette,
     ShieldCheck,
     SlidersHorizontal,
@@ -22,25 +29,7 @@ import {
 } from "@/components/ui/select";
 import { currencies, isCurrency } from "@/lib/currency-display";
 import { cn } from "@/lib/utils";
-
-/** Friendly wording for each API scope, grouped the way people think about access. */
-const SCOPE_LABELS: Record<string, string> = {
-    "data:write": "Upload data",
-    "transactions:read": "View transactions",
-    "transactions:write": "Edit transactions",
-    "payments:match": "Match payments",
-    "reconciliation:run": "Run reconciliation",
-    "reconciliation:read": "View reconciliation",
-    "graph:read": "View counterparties",
-    "anomalies:read": "View anomalies",
-    "financial:ask": "Ask FinSight",
-    "forecast:run": "Run forecasts",
-    "actions:execute": "Request actions",
-    "actions:approve": "Approve actions",
-    "api-keys:write": "Manage API keys",
-    "audit:read": "View audit log",
-    "members:manage": "Manage team",
-};
+import { SCOPE_LABELS } from "@/lib/scopes";
 
 function Section({
     icon: Icon,
@@ -68,7 +57,17 @@ function Section({
 }
 
 export function LiveSettings() {
-    const { user, currency, setCurrency } = useSession();
+    const { user, currency, setCurrency, logout } = useSession();
+    const navigate = useNavigate();
+    const everywhere = useMutation({
+        mutationFn: api.signOutEverywhere,
+        onSuccess: async () => {
+            await logout();
+            toast.success("Signed out on every device");
+            await navigate({ to: "/login", replace: true });
+        },
+        onError: (e) => toast.error(e.message),
+    });
     const { settings, setSettings } = useWorkspace();
     const [pickerOpen, setPickerOpen] = useState(false);
     const [showAccess, setShowAccess] = useState(false);
@@ -207,6 +206,35 @@ export function LiveSettings() {
                         })}
                     </ul>
                 )}
+            </Section>
+            <Section icon={LockKeyhole} title="Security" description="Keep your account yours.">
+                <div className="space-y-4 text-sm">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                        <p className="max-w-sm">
+                            <span className="font-medium">Sign out on every device</span>
+                            <span className="block text-xs text-muted-foreground">
+                                Lost a laptop, or signed in somewhere you shouldn't have? This ends
+                                every session of yours straight away, including this one.
+                            </span>
+                        </p>
+                        <Button
+                            variant="outline"
+                            disabled={everywhere.isPending}
+                            onClick={() => everywhere.mutate()}
+                        >
+                            {everywhere.isPending ? (
+                                <Loader2 className="animate-spin" />
+                            ) : (
+                                <LogOut />
+                            )}
+                            Sign out everywhere
+                        </Button>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                        After 10 wrong secrets in a row, your account is locked for 15 minutes.
+                        Every sign-in, and every failed one, is in the audit log.
+                    </p>
+                </div>
             </Section>
             <AvatarPicker open={pickerOpen} onOpenChange={setPickerOpen} />
         </Page>

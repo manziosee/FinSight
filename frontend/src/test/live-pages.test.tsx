@@ -132,7 +132,34 @@ const invoiceLine = {
     age_days: 41,
     status: "open",
 };
+const apiKey = (over: object) => ({
+    id: "k1",
+    name: "ERP sync",
+    client_id: "demo-client",
+    scopes: ["transactions:read"],
+    created_at: "2026-12-01T00:00:00Z",
+    last_used_at: null,
+    expires_at: "2099-03-01T00:00:00Z",
+    status: "active",
+    is_yours: true,
+    ...over,
+});
 const routes: [RegExp, unknown][] = [
+    [
+        /\/api-keys$/,
+        [
+            apiKey({}),
+            apiKey({
+                id: "k2",
+                name: "Old export",
+                client_id: "alice.k",
+                is_yours: false,
+                status: "revoked",
+            }),
+        ],
+    ],
+    [/\/api-keys\/k1$/, {}],
+    [/\/auth\/sign-out-everywhere$/, {}],
     [
         /\/counterparties\/statement/,
         {
@@ -356,7 +383,7 @@ describe("live pages render API data", () => {
         ["forecast", LiveForecast, /risk: low/],
         ["approvals", LiveApprovals, /Mark invoice as paid/],
         ["reports", LiveReports, /no payment found/],
-        ["audit", LiveAudit, /POST \/v1\/reconciliation\/run/],
+        ["audit", LiveAudit, /Ran a reconciliation/],
         ["developers", LiveDevelopers, /Create an API key/],
         ["settings", LiveSettings, /Demo workspace/],
         ["team", TeamPage, /Alice\.k|Suspended/],
@@ -398,6 +425,41 @@ describe("live pages render API data", () => {
         expect(decodeURIComponent(email)).toContain("- INV-440, 3 Nov 2026: RWF 1,200,000");
         expect(calls().some((u) => u.endsWith("statement?key=kigalifoods&currency=RWF"))).toBe(
             true,
+        );
+    });
+
+    it("lists API keys and revokes one after asking", async () => {
+        renderLive(LiveDevelopers);
+        expect(await screen.findByText("Keys in this workspace")).toBeTruthy();
+        expect(screen.getByText("Alice K")).toBeTruthy();
+        expect(screen.getAllByRole("button", { name: "Revoke" })).toHaveLength(1); // not the revoked one
+        fireEvent.click(screen.getByRole("button", { name: "Revoke" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Revoke" }));
+        await waitFor(() =>
+            expect(
+                vi
+                    .mocked(fetch)
+                    .mock.calls.some(
+                        ([url, init]) =>
+                            String(url).endsWith("/api-keys/k1") && init?.method === "DELETE",
+                    ),
+            ).toBe(true),
+        );
+    });
+
+    it("signs out on every device from Settings", async () => {
+        renderLive(LiveSettings);
+        fireEvent.click(await screen.findByRole("button", { name: "Sign out everywhere" }));
+        await waitFor(() => expect(sent("/auth/sign-out-everywhere")).toEqual([{}]));
+        await waitFor(() =>
+            expect(
+                vi
+                    .mocked(fetch)
+                    .mock.calls.some(
+                        ([url, init]) =>
+                            String(url).endsWith("/api/session") && init?.method === "DELETE",
+                    ),
+            ).toBe(true),
         );
     });
 

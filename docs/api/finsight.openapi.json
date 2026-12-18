@@ -53,7 +53,46 @@
         "security": []
       }
     },
+    "/v1/auth/sign-out-everywhere": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Sign Out Everywhere",
+        "description": "End every session of yours, on every device, including this one.",
+        "operationId": "sign_out_everywhere_v1_auth_sign_out_everywhere_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
     "/v1/api-keys": {
+      "get": {
+        "tags": [
+          "api-keys"
+        ],
+        "summary": "List Api Keys",
+        "description": "Your API keys; people who manage the team see everyone's. Keys themselves are never\nshown again after they are created.",
+        "operationId": "list_api_keys_v1_api_keys_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/identity_ApiKeyInfo"
+                  },
+                  "type": "array",
+                  "title": "Response List Api Keys V1 Api Keys Get"
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "tags": [
           "api-keys"
@@ -80,6 +119,42 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/identity_HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/api-keys/{key_id}": {
+      "delete": {
+        "tags": [
+          "api-keys"
+        ],
+        "summary": "Revoke Api Key",
+        "description": "Stop a key from working, within a minute everywhere.",
+        "operationId": "revoke_api_key_v1_api_keys__key_id__delete",
+        "parameters": [
+          {
+            "name": "key_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -1979,6 +2054,14 @@
             "maxItems": 64,
             "title": "Scopes",
             "description": "Must be a subset of the scopes held by the calling token."
+          },
+          "expires_in_days": {
+            "type": "integer",
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Expires In Days",
+            "description": "The key stops working after this many days.",
+            "default": 90
           }
         },
         "type": "object",
@@ -2007,6 +2090,11 @@
             },
             "type": "array",
             "title": "Scopes"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
           }
         },
         "type": "object",
@@ -2014,9 +2102,89 @@
           "id",
           "api_key",
           "name",
-          "scopes"
+          "scopes",
+          "expires_at"
         ],
         "title": "ApiKeyCreated"
+      },
+      "identity_ApiKeyInfo": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "client_id": {
+            "type": "string",
+            "title": "Client Id",
+            "description": "Who created it."
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Scopes"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "expired",
+              "revoked"
+            ],
+            "title": "Status"
+          },
+          "is_yours": {
+            "type": "boolean",
+            "title": "Is Yours"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "client_id",
+          "scopes",
+          "created_at",
+          "last_used_at",
+          "expires_at",
+          "status",
+          "is_yours"
+        ],
+        "title": "ApiKeyInfo"
       },
       "identity_AuditEntry": {
         "properties": {

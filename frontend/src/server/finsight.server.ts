@@ -189,9 +189,17 @@ export async function login(request: Request, fetchImpl: typeof fetch = fetch): 
         return problem(502, "Bad Gateway", "the FinSight API is unreachable");
     }
     if (!upstream.ok) {
+        // The gateway limits attempts per minute; identity-service locks an account for a
+        // while after repeated failures and says for how long.
+        const said =
+            upstream.status === 429
+                ? ((await upstream.json().catch(() => ({}))) as { detail?: unknown }).detail
+                : undefined;
         const detail =
             upstream.status === 429
-                ? "too many sign-in attempts — wait a minute"
+                ? typeof said === "string"
+                    ? said
+                    : "too many sign-in attempts — wait a minute"
                 : "invalid client ID or secret";
         return problem(
             upstream.status === 429 ? 429 : 401,

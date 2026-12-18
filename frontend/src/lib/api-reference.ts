@@ -30,6 +30,8 @@ const METHODS = ["get", "post", "put", "patch", "delete"] as const;
  * require_scopes(...) dependency on each route; keep it in sync when routes change. */
 export const ENDPOINT_SCOPES: Record<string, string> = {
     "POST /v1/api-keys": "api-keys:write",
+    "GET /v1/api-keys": "api-keys:write",
+    "DELETE /v1/api-keys/{key_id}": "api-keys:write",
     "GET /v1/audit": "audit:read",
     "GET /v1/members": "members:manage",
     "POST /v1/members": "members:manage",
@@ -72,7 +74,10 @@ export const ENDPOINT_SCOPES: Record<string, string> = {
 export const ENDPOINT_DOCS: Record<string, string> = {
     "POST /v1/auth/token": "Exchange a client ID and secret for a short-lived access token.",
     "GET /.well-known/jwks.json": "Public keys for verifying FinSight access tokens.",
-    "POST /v1/api-keys": "Create a scoped API key for a server or integration.",
+    "POST /v1/api-keys": "Create a scoped API key that expires after up to a year.",
+    "GET /v1/api-keys": "Your API keys, when they were last used and when they expire.",
+    "DELETE /v1/api-keys/{key_id}": "Revoke an API key; it stops working within a minute.",
+    "POST /v1/auth/sign-out-everywhere": "End every session of yours, on every device.",
     "GET /v1/audit": "Every action taken in your workspace, newest first.",
     "GET /v1/members": "People who can sign in to your workspace and their roles.",
     "POST /v1/members": "Add a person; their sign-in secret is returned once.",

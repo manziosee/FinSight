@@ -17,6 +17,7 @@ import { Route as FeaturesRouteImport } from './routes/features'
 import { Route as HowItWorksRouteImport } from './routes/how-it-works'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RegisterRouteImport } from './routes/register'
+import { Route as SecurityRouteImport } from './routes/security'
 import { Route as ApiHealthRouteImport } from './routes/api.health'
 import { Route as ApiHealthzRouteImport } from './routes/api.healthz'
 import { Route as ApiOpenapiRouteImport } from './routes/api.openapi'
@@ -75,6 +76,11 @@ const LoginRoute = LoginRouteImport.update({
 const RegisterRoute = RegisterRouteImport.update({
   id: '/register',
   path: '/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SecurityRoute = SecurityRouteImport.update({
+  id: '/security',
+  path: '/security',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
@@ -182,6 +188,7 @@ export interface FileRoutesByFullPath {
   '/how-it-works': typeof HowItWorksRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/security': typeof SecurityRoute
   '/api/health': typeof ApiHealthRoute
   '/api/healthz': typeof ApiHealthzRoute
   '/api/openapi': typeof ApiOpenapiRoute
@@ -210,6 +217,7 @@ export interface FileRoutesByTo {
   '/how-it-works': typeof HowItWorksRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/security': typeof SecurityRoute
   '/api/health': typeof ApiHealthRoute
   '/api/healthz': typeof ApiHealthzRoute
   '/api/openapi': typeof ApiOpenapiRoute
@@ -240,6 +248,7 @@ export interface FileRoutesById {
   '/how-it-works': typeof HowItWorksRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/security': typeof SecurityRoute
   '/api/health': typeof ApiHealthRoute
   '/api/healthz': typeof ApiHealthzRoute
   '/api/openapi': typeof ApiOpenapiRoute
@@ -271,6 +280,7 @@ export interface FileRouteTypes {
     | '/how-it-works'
     | '/login'
     | '/register'
+    | '/security'
     | '/api/health'
     | '/api/healthz'
     | '/api/openapi'
@@ -299,6 +309,7 @@ export interface FileRouteTypes {
     | '/how-it-works'
     | '/login'
     | '/register'
+    | '/security'
     | '/api/health'
     | '/api/healthz'
     | '/api/openapi'
@@ -328,6 +339,7 @@ export interface FileRouteTypes {
     | '/how-it-works'
     | '/login'
     | '/register'
+    | '/security'
     | '/api/health'
     | '/api/healthz'
     | '/api/openapi'
@@ -358,6 +370,7 @@ export interface RootRouteChildren {
   HowItWorksRoute: typeof HowItWorksRoute
   LoginRoute: typeof LoginRoute
   RegisterRoute: typeof RegisterRoute
+  SecurityRoute: typeof SecurityRoute
   ApiHealthRoute: typeof ApiHealthRoute
   ApiHealthzRoute: typeof ApiHealthzRoute
   ApiOpenapiRoute: typeof ApiOpenapiRoute
@@ -421,6 +434,13 @@ declare module '@tanstack/react-router' {
       path: '/register'
       fullPath: '/register'
       preLoaderRoute: typeof RegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/security': {
+      id: '/security'
+      path: '/security'
+      fullPath: '/security'
+      preLoaderRoute: typeof SecurityRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/health': {
@@ -604,6 +624,7 @@ const rootRouteChildren: RootRouteChildren = {
   HowItWorksRoute: HowItWorksRoute,
   LoginRoute: LoginRoute,
   RegisterRoute: RegisterRoute,
+  SecurityRoute: SecurityRoute,
   ApiHealthRoute: ApiHealthRoute,
   ApiHealthzRoute: ApiHealthzRoute,
   ApiOpenapiRoute: ApiOpenapiRoute,

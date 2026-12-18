@@ -49,7 +49,7 @@ class AuditMiddleware(BaseHTTPMiddleware):
             "allow"
             if response.status_code < 400
             else "deny"
-            if response.status_code in (401, 403)
+            if response.status_code in (401, 403, 429)
             else "error"
         )
         event = EventEnvelope[AuditRecorded](

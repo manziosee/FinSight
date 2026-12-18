@@ -191,15 +191,24 @@ function Landing() {
                     <div>
                         <ShieldCheck className="size-6 text-primary" />
                         <h2 className="mt-4 text-2xl font-semibold">
-                            Clarity includes our limits.
+                            Safe enough for the money that matters.
                         </h2>
-                        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                            Every screen says whether it shows your live data or sample data, and
-                            features that aren\u2019t available yet are labelled as such.
-                        </p>
+                        <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
+                            {[
+                                "Two people for anything that changes the books",
+                                "Every sign-in and every change in the audit log",
+                                "Suspend someone and they're out within seconds",
+                                "Each workspace sealed off from every other",
+                            ].map((t) => (
+                                <li key={t} className="flex gap-2">
+                                    <Check className="mt-0.5 size-4 shrink-0 text-primary" />
+                                    {t}
+                                </li>
+                            ))}
+                        </ul>
                         <Button asChild variant="link" className="mt-4 p-0">
-                            <Link to="/faq">
-                                Data & preview details
+                            <Link to="/security">
+                                How we protect your records
                                 <ArrowUpRight />
                             </Link>
                         </Button>

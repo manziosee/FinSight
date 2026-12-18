@@ -36,6 +36,7 @@ already filled in.
 | **Transactions** | Every record from your files in one searchable, filterable list. Open one to see the original row and what it was matched with. Export to CSV. |
 | **Cash insights** | Invoiced, received and spent per month, unpaid invoices by age, average days to pay, and who owes the most. |
 | **Customers and statements** | Who owes you, how old each unpaid invoice is and how fast they usually pay, with a statement to download as a PDF or send by email. |
+| **Security** | Sign out on every device, accounts locked after repeated wrong secrets, people signed out the moment they are suspended, and API keys that expire and can be revoked. See the [Security page](https://finsight-hq.vercel.app/security). |
 | **Approvals** | Mark an invoice as paid, reopen it, or prepare a payment reminder. One person asks and a different person approves. |
 | **Ask FinSight** | Questions in plain language, answered from your own figures. |
 | **Team and audit** | Add people as admin, analyst or viewer. Every change is recorded with who made it. |

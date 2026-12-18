@@ -410,6 +410,18 @@ export interface ApiKeyCreated {
     api_key: string;
     name: string;
     scopes: string[];
+    expires_at: string;
+}
+export interface ApiKeyInfo {
+    id: string;
+    name: string;
+    client_id: string;
+    scopes: string[];
+    created_at: string;
+    last_used_at: string | null;
+    expires_at: string | null;
+    status: "active" | "expired" | "revoked";
+    is_yours: boolean;
 }
 
 // The ingestion service accepts these content types (services/ingestion-service config).
@@ -567,8 +579,12 @@ export const api = {
         }),
 
     audit: (limit = 500) => request<AuditEntry[]>(v1(`audit?limit=${limit}`)),
-    createApiKey: (name: string, scopes: string[]) =>
-        post<ApiKeyCreated>("api-keys", { name, scopes }),
+    createApiKey: (name: string, scopes: string[], expiresInDays = 90) =>
+        post<ApiKeyCreated>("api-keys", { name, scopes, expires_in_days: expiresInDays }),
+    apiKeys: () => request<ApiKeyInfo[]>(v1("api-keys")),
+    revokeApiKey: (id: string) =>
+        request<void>(v1(`api-keys/${encodeURIComponent(id)}`), { method: "DELETE" }),
+    signOutEverywhere: () => post<void>("auth/sign-out-everywhere", {}),
 
     /** Developer explorer: any GET under /v1, returned with status and timing. */
     async raw(path: string): Promise<{ status: number; ms: number; body: unknown }> {

@@ -10,6 +10,7 @@ import { api } from "@/lib/api";
 import { useSession } from "@/components/finsight/session";
 import { ApiGap, ErrorLine, Page, Pill, SourceBadge } from "@/components/finsight/page-kit";
 import { useLatestRun } from "./common";
+import { ApiKeys } from "./api-keys";
 
 export function LiveDevelopers() {
     const { user, apiUrl } = useSession();
@@ -23,9 +24,6 @@ export function LiveDevelopers() {
     ];
     const [path, setPath] = useState(endpoints[0] ?? "");
     const call = useMutation({ mutationFn: () => api.raw(path) });
-    const [keyName, setKeyName] = useState("");
-    const [scopes, setScopes] = useState<string[]>([]);
-    const createKey = useMutation({ mutationFn: () => api.createApiKey(keyName.trim(), scopes) });
     async function copy(text: string) {
         try {
             await navigator.clipboard.writeText(text);
@@ -37,7 +35,7 @@ export function LiveDevelopers() {
     return (
         <Page
             title="Developers"
-            subtitle="Explore the live API and issue scoped API keys"
+            subtitle="Try the live API, and manage the keys other systems use"
             actions={<SourceBadge live />}
         >
             <section className="space-y-3 border-y py-5">
@@ -109,73 +107,8 @@ export function LiveDevelopers() {
                     )}
                 </div>
             </section>
-            <section className="space-y-4">
-                <h2 className="flex items-center gap-2 text-sm font-medium">
-                    <KeyRound className="size-4 text-primary" />
-                    Create an API key
-                </h2>
-                <p className="text-sm text-muted-foreground">
-                    Keys can only carry scopes you hold. The key is shown once — store it in your
-                    secret manager.
-                </p>
-                <Input
-                    aria-label="Key name"
-                    className="max-w-sm"
-                    placeholder="Key name, e.g. erp-sync"
-                    value={keyName}
-                    onChange={(e) => setKeyName(e.target.value)}
-                />
-                <div className="grid max-w-3xl gap-2 sm:grid-cols-3">
-                    {(user?.scopes ?? []).map((s) => (
-                        <label key={s} className="flex items-center gap-2 text-sm">
-                            <Checkbox
-                                checked={scopes.includes(s)}
-                                onCheckedChange={(v) =>
-                                    setScopes((xs) =>
-                                        v === true ? [...xs, s] : xs.filter((x) => x !== s),
-                                    )
-                                }
-                            />
-                            {s}
-                        </label>
-                    ))}
-                </div>
-                <Button
-                    disabled={!keyName.trim() || !scopes.length || createKey.isPending}
-                    onClick={() => createKey.mutate()}
-                >
-                    {createKey.isPending ? <Loader2 className="animate-spin" /> : <KeyRound />}
-                    Create key
-                </Button>
-                <ErrorLine error={createKey.error ?? call.error} />
-                {createKey.data && (
-                    <div className="rounded-lg border border-warning bg-warning-soft p-4 text-sm">
-                        <p className="font-medium">
-                            {createKey.data.name} · {createKey.data.scopes.join(", ")}
-                        </p>
-                        <div className="mt-2 flex items-center gap-2">
-                            <code className="break-all rounded bg-background px-2 py-1 text-xs">
-                                {createKey.data.api_key}
-                            </code>
-                            <Button
-                                size="icon"
-                                variant="outline"
-                                aria-label="Copy key"
-                                onClick={() => void copy(createKey.data.api_key)}
-                            >
-                                <Copy />
-                            </Button>
-                        </div>
-                        <p className="mt-2 text-xs">
-                            Send it as <code>X-API-Key</code>. It won't be shown again.
-                        </p>
-                    </div>
-                )}
-            </section>
-            <ApiGap needs="GET /v1/api-keys, DELETE /v1/api-keys/{id} (revoke/rotate), webhooks, usage metrics">
-                Issued keys can't be listed, revoked or rotated from the API yet, and webhooks
-                aren't available.
-            </ApiGap>
+            <ApiKeys />
+            <ErrorLine error={call.error} />
         </Page>
     );
 }

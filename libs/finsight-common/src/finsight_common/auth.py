@@ -33,6 +33,8 @@ class Principal:
     tenant_id: str
     scopes: set[str] = field(default_factory=set)
     token_type: str = "bearer"
+    #: When the access token was issued (epoch seconds); None for API keys.
+    issued_at: int | None = None
 
     def require(self, *needed: str) -> None:
         missing = set(needed) - self.scopes
@@ -58,6 +60,7 @@ def _principal_from_claims(claims: dict[str, Any]) -> Principal:
         tenant_id=str(tenant_id),
         scopes=scopes,
         token_type="bearer",
+        issued_at=int(claims["iat"]) if isinstance(claims.get("iat"), int | float) else None,
     )
 
 
