@@ -6,7 +6,7 @@ requires-python = ">=3.12"
 dependencies = [
     "finsight-common",
     "uvicorn[standard]>=0.57.0",
-    "anthropic>=2.7.0",
+    "anthropic>=2.21.0",
     "httpx>=0.29.0",
 ]
 
