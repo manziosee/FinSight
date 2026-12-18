@@ -30,6 +30,9 @@ updates:
       # typescript-eslint supports TS 7: github.com/typescript-eslint/typescript-eslint/issues/10940
       - dependency-name: "typescript"
         versions: [">=7"]
+      # vite 8.4.3 builds locally but fails on Vercel (preview of PR #73); 8.4.2 deploys.
+      - dependency-name: "vite"
+        versions: ["8.4.3"]
   - package-ecosystem: "terraform"
     directory: "/deploy/terraform"
     schedule: {interval: "weekly"}
