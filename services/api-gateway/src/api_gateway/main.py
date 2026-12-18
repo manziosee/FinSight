@@ -11,6 +11,7 @@ from api_gateway import __version__
 from api_gateway.config import get_settings
 from api_gateway.openapi import build_aggregated_spec
 from api_gateway.ratelimit import RateLimiter
+from api_gateway.sessions import SessionCheck
 from finsight_common.app import create_app
 from finsight_common.auth import get_principal
 from finsight_common.errors import AuthenticationError
@@ -20,6 +21,7 @@ settings = get_settings()
 log = get_logger("api-gateway")
 _client: httpx.AsyncClient | None = None
 _limiter = RateLimiter(settings.redis_url, settings.rate_limit_per_minute)
+_sessions = SessionCheck(settings.identity_url)
 _aggregated_spec: dict | None = None
 _spec_fetched_at: float = 0.0
 _spec_lock = asyncio.Lock()
@@ -140,6 +142,8 @@ async def proxy(request: Request, full_path: str = "") -> Response:
         try:
             principal = await get_principal(request, settings)
             principal_key = f"{principal.tenant_id}:{principal.subject}"
+            if not await _sessions.still_valid(_client, principal):
+                raise AuthenticationError("this session has ended: sign in again")
         except AuthenticationError as exc:
             return JSONResponse(
                 {"title": "Unauthorized", "status": 401, "detail": exc.detail},

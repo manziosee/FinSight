@@ -8,6 +8,7 @@ import { WorkspaceLink, type WorkspacePath } from "./workspace-link";
 const links = [
     { to: "/how-it-works", label: "How it works" },
     { to: "/features", label: "Features" },
+    { to: "/security", label: "Security" },
     { to: "/faq", label: "FAQ" },
 ] as const;
 export function PublicHeader() {
@@ -45,10 +46,10 @@ export function PublicHeader() {
                         </Button>
                     )}
                     <Button asChild size="sm">
-                        <Link to={signedIn ? "/app" : "/register"}>
-                            {signedIn ? "Dashboard" : "Get started"}
+                        <WorkspaceLink to="/app">
+                            {signedIn ? "Dashboard" : "Try the demo"}
                             <ArrowUpRight />
-                        </Link>
+                        </WorkspaceLink>
                     </Button>
                     <Button
                         variant="ghost"
@@ -105,7 +106,7 @@ export function PublicFooter() {
             title: "Information",
             links: [
                 { to: "/faq", label: "Frequently asked questions" },
-                { to: "/faq", label: "Data & privacy" },
+                { to: "/security", label: "Security & privacy" },
                 { to: "/register", label: "Get access" },
             ],
         },

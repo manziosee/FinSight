@@ -62,6 +62,12 @@ class AuthorizationError(FinSightError):
     type = "https://docs.finsight.dev/errors/forbidden"
 
 
+class TooManyRequestsError(FinSightError):
+    status_code = status.HTTP_429_TOO_MANY_REQUESTS
+    title = "Too Many Requests"
+    type = "https://docs.finsight.dev/errors/too-many-requests"
+
+
 def _problem_response(problem: ProblemDetail) -> JSONResponse:
     return JSONResponse(
         status_code=problem.status,

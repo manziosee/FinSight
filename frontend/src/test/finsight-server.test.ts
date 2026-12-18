@@ -90,6 +90,20 @@ describe("login", () => {
         );
         expect(res.status).toBe(401);
     });
+    it("passes on how long a locked account has to wait", async () => {
+        const said = (body: string) =>
+            login(
+                new Request("http://app/api/session", {
+                    method: "POST",
+                    headers: web,
+                    body: JSON.stringify({ clientId: "a", clientSecret: "b" }),
+                }),
+                (async () => new Response(body, { status: 429 })) as unknown as typeof fetch,
+            ).then((r) => r.json() as Promise<{ detail: string }>);
+        const locked = "too many failed sign-ins: try again in 15 minutes";
+        expect((await said(JSON.stringify({ detail: locked }))).detail).toBe(locked);
+        expect((await said("not json")).detail).toMatch(/wait a minute/);
+    });
     it("logout expires the cookie", () => {
         expect(logout(new Request("http://app/api/session")).headers.get("set-cookie")).toMatch(
             /Max-Age=0/,

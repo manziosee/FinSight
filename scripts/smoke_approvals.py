@@ -6,6 +6,7 @@ Reads BASE and TOKEN (an admin's) from the environment; run by smoke-test.sh.
 
 import json
 import os
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -80,5 +81,29 @@ record = ok(call("GET", f"/v1/transactions/{invoice}", ADMIN))
 assert record["status"] == "paid" and record["settled"]["by"] == name, record
 hidden = call("POST", f"/internal/records/{invoice}/reopen", checker, {})
 assert hidden[0] == 404, f"the internal API is reachable from outside: {hidden}"
-ok(call("DELETE", f"/v1/members/{name}", ADMIN))
 print("  ok - a second person approved, and the invoice stayed paid after another run")
+
+# Removing someone ends the session they already have, not just their next sign-in.
+ok(call("DELETE", f"/v1/members/{name}", ADMIN))
+for _ in range(25):  # the gateway re-checks every 15 seconds at most
+    if call("GET", "/v1/transactions?limit=1", checker)[0] == 401:
+        break
+    time.sleep(1)
+else:
+    raise AssertionError("a removed person's session still works")
+print("  ok - a removed person was signed out straight away")
+
+made = ok(call("POST", "/v1/api-keys", ADMIN, {"name": "smoke", "scopes": ["transactions:read"]}))
+req = urllib.request.Request(
+    BASE + "/v1/transactions?limit=1", headers={"x-api-key": made["api_key"]}
+)
+with urllib.request.urlopen(req, timeout=30) as resp:
+    assert resp.status == 200
+keys = ok(call("GET", "/v1/api-keys", ADMIN))
+assert any(k["id"] == made["id"] and k["status"] == "active" for k in keys), keys
+ok(call("DELETE", f"/v1/api-keys/{made['id']}", ADMIN))
+assert (
+    next(k for k in ok(call("GET", "/v1/api-keys", ADMIN)) if k["id"] == made["id"])["status"]
+    == "revoked"
+)
+print("  ok - an API key worked, was listed and was revoked")

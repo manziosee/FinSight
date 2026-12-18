@@ -7,22 +7,28 @@ import secrets
 from typing import Annotated, Literal
 
 import jwt
-from fastapi import Depends, Form, Query, Request
+from fastapi import Depends, Form, Query, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from finsight_common.app import create_app
 from finsight_common.auth import Principal
 from finsight_common.db import Database
-from finsight_common.errors import AuthenticationError, AuthorizationError
+from finsight_common.errors import AuthenticationError, AuthorizationError, FinSightError
 from finsight_common.events import AuditRecorded, EventEnvelope, topic_for
 from finsight_common.logging import get_logger
 from finsight_common.messaging import KafkaConnection, KafkaEventBus
 from identity_service import __version__
 from identity_service.config import get_settings
 from identity_service.keys import SigningKey
-from identity_service.models import AuditEvent
-from identity_service.service import MEMBER_ID_PATTERN, IdentityService, member_view
+from identity_service.models import AuditEvent, OAuthClient
+from identity_service.service import (
+    API_KEY_MAX_DAYS,
+    MEMBER_ID_PATTERN,
+    IdentityService,
+    key_view,
+    member_view,
+)
 
 settings = get_settings()
 db = Database(settings.identity_db_dsn)
@@ -143,6 +149,12 @@ class ApiKeyCreate(BaseModel):
         max_length=64,
         description="Must be a subset of the scopes held by the calling token.",
     )
+    expires_in_days: int = Field(
+        default=90,
+        ge=1,
+        le=API_KEY_MAX_DAYS,
+        description="The key stops working after this many days.",
+    )
 
 
 class ApiKeyCreated(BaseModel):
@@ -150,6 +162,19 @@ class ApiKeyCreated(BaseModel):
     api_key: str
     name: str
     scopes: list[str]
+    expires_at: dt.datetime
+
+
+class ApiKeyInfo(BaseModel):
+    id: str
+    name: str
+    client_id: str = Field(description="Who created it.")
+    scopes: list[str]
+    created_at: dt.datetime
+    last_used_at: dt.datetime | None
+    expires_at: dt.datetime | None
+    status: Literal["active", "expired", "revoked"]
+    is_yours: bool
 
 
 class IntrospectRequest(BaseModel):
@@ -158,18 +183,43 @@ class IntrospectRequest(BaseModel):
 
 @app.post("/v1/auth/token", response_model=TokenResponse, tags=["auth"])
 async def token(
+    request: Request,
     grant_type: Annotated[str, Form()],
     client_id: Annotated[str, Form()],
     client_secret: Annotated[str, Form()],
     scope: Annotated[str | None, Form()] = None,
 ) -> TokenResponse:
     if grant_type != "client_credentials":
-        from finsight_common.errors import FinSightError
-
         raise FinSightError("only grant_type=client_credentials is supported")
+    failed: FinSightError | None = None
     async with db.session() as session:
-        result = await identity.issue_client_token(session, client_id, client_secret, scope)
+        try:
+            result = await identity.issue_client_token(session, client_id, client_secret, scope)
+        except FinSightError as exc:
+            failed = exc  # kept, so the failed attempt is counted when the session commits
+        # Sign-ins, good and bad, go to that workspace's audit log.
+        client = await session.get(OAuthClient, client_id)
+        if client:
+            request.state.principal = Principal(client.client_id, client.tenant_id)
+    if failed:
+        raise failed
     return TokenResponse(**result)
+
+
+@app.post("/v1/auth/sign-out-everywhere", status_code=204, tags=["auth"])
+async def sign_out_everywhere(principal: Principal = Depends(_local_principal)) -> Response:
+    """End every session of yours, on every device, including this one."""
+    async with db.session() as session:
+        await identity.sign_out_everywhere(session, principal.subject)
+    return Response(status_code=204)
+
+
+@app.get("/internal/clients/{client_id}/session-status", include_in_schema=False)
+async def session_status(client_id: str) -> dict:
+    # Not routed by the gateway, so only reachable on the private network. The gateway
+    # asks it to refuse tokens issued before a sign-out everywhere or a suspension.
+    async with db.session() as session:
+        return await identity.session_status(session, client_id)
 
 
 @app.post(
@@ -190,8 +240,41 @@ async def create_api_key(
             name=body.name,
             requested_scopes=body.scopes,
             caller_scopes=principal.scopes,
+            expires_in_days=body.expires_in_days,
         )
     return ApiKeyCreated(**result)
+
+
+@app.get("/v1/api-keys", response_model=list[ApiKeyInfo], tags=["api-keys"])
+async def list_api_keys(
+    principal: Principal = Depends(_require("api-keys:write")),
+) -> list[ApiKeyInfo]:
+    """Your API keys; people who manage the team see everyone's. Keys themselves are never
+    shown again after they are created."""
+    async with db.session() as session:
+        rows = await identity.list_api_keys(
+            session,
+            tenant_id=principal.tenant_id,
+            caller=principal.subject,
+            everyone="members:manage" in principal.scopes,
+        )
+        return [ApiKeyInfo(**key_view(k, principal.subject)) for k in rows]
+
+
+@app.delete("/v1/api-keys/{key_id}", status_code=204, tags=["api-keys"])
+async def revoke_api_key(
+    key_id: str, principal: Principal = Depends(_require("api-keys:write"))
+) -> Response:
+    """Stop a key from working, within a minute everywhere."""
+    async with db.session() as session:
+        await identity.revoke_api_key(
+            session,
+            tenant_id=principal.tenant_id,
+            key_id=key_id,
+            caller=principal.subject,
+            admin="members:manage" in principal.scopes,
+        )
+    return Response(status_code=204)
 
 
 @app.post("/v1/api-keys/introspect", tags=["api-keys"], include_in_schema=False)

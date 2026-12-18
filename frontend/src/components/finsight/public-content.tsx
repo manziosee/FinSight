@@ -43,6 +43,10 @@ export const faqs = [
         a: "Yes. Signed-in users work with their tenant's live data through the FinSight API: uploads, reconciliation, the review queue, AI answers, the audit trail and more. Visitors can look around with the demo account, which opens a clearly labelled example workspace. Its sign-in details are filled in for you.",
     },
     {
+        q: "Is my data safe?",
+        a: "Each workspace is sealed off from every other, every change needs the right role, and anything that changes the books needs a second person to approve it. Sign-ins are protected against guessing, every action is in the audit log, and you can sign out on every device at once. The Security page explains it all in plain words.",
+    },
+    {
         q: "How do I sign in?",
         a: "With your organisation's FinSight API client (client ID and secret), issued by an administrator. The secret is exchanged on our server for a short-lived session kept in a secure cookie; it is never stored in your browser. Individual user accounts and self-service sign-up are on the roadmap.",
     },
