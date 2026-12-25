@@ -8,7 +8,7 @@ dependencies = [
     "uvicorn[standard]>=0.57.0",
     "alembic>=1.20.1",
     "aioboto3>=13.0",
-    "python-multipart>=0.0.34",
+    "python-multipart>=0.0.37",
 ]
 
 [build-system]
